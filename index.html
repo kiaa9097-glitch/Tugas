@@ -1,0 +1,2823 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIRKEL — Sistem Asesmen Interaktif Lingkaran | Kelas XI SMA/MA</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#080D1B',
+                            900: '#0F172A',
+                            800: '#1E3A8A',
+                            700: '#1D4ED8',
+                        },
+                        sky: {
+                            400: '#38BDF8',
+                            500: '#0EA5E9',
+                            600: '#0284C7',
+                        },
+                        gold: {
+                            300: '#FDE047',
+                            400: '#FACC15',
+                            500: '#EAB308',
+                        }
+                    },
+                    animation: {
+                        'spin-slow': 'spin 28s linear infinite',
+                        'spin-reverse-slow': 'spinReverse 36s linear infinite',
+                        'float': 'float 5s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        spinReverse: {
+                            '0%': { transform: 'rotate(360deg)' },
+                            '100%': { transform: 'rotate(0deg)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kustomisasi Scrollbar & Utilitas Animasi */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+        }
+
+        .hero-grid-bg {
+            background-image: radial-gradient(rgba(56, 189, 248, 0.18) 1px, transparent 1px);
+            background-size: 26px 26px;
+        }
+
+        /* Transisi Halus Halaman */
+        .view-section {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Gaya Khusus Cetak / PDF */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                color: #000000 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #app-header, #toast-container, #modal-backdrop {
+                display: none !important;
+            }
+            #view-report {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #CBD5E1 !important;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-gold-400 selection:text-navy-900">
+
+    <!-- ==================== HEADER NAVIGASI ==================== -->
+    <header id="app-header" class="sticky top-0 z-40 bg-navy-900/95 backdrop-blur-md text-white border-b border-slate-800 shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <button onclick="navigateTo('landing')" class="flex items-center gap-3 group focus:outline-none text-left">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-navy-700 flex items-center justify-center shadow-md border border-sky-400/40 group-hover:scale-105 transition-transform">
+                    <svg class="w-6 h-6 text-gold-400" viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="2.5"/>
+                        <path d="M16 16L25 9M16 16L25 23" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M7 16L25 9M7 16L25 23" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="2 2"/>
+                        <circle cx="16" cy="16" r="2.5" fill="#FACC15"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-extrabold text-xl tracking-tight text-white">SIRKEL</span>
+                    <span class="hidden sm:inline-block text-xs text-sky-400 font-medium ml-2 border-l border-slate-700 pl-2">Asesmen Lingkaran XI</span>
+                </div>
+            </button>
+
+            <!-- Navigation Actions -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="nav-dashboard-btn" onclick="handleDashboardNav()" class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition flex items-center gap-2">
+                    <i class="fa-solid fa-grid-2"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="openGuideModal()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-navy-800/80 hover:bg-navy-700 text-white border border-sky-500/30 transition flex items-center gap-2">
+                    <i class="fa-solid fa-circle-question text-gold-400"></i>
+                    <span class="hidden sm:inline">Petunjuk</span>
+                </button>
+                <button id="nav-reset-btn" onclick="confirmResetAll()" class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-800/60 transition flex items-center gap-2" title="Reset Progres / Ganti Siswa">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span class="hidden md:inline">Ulangi</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
+    <main class="flex-grow">
+
+        <!-- 1. LANDING PAGE -->
+        <section id="view-landing" class="view-section bg-gradient-to-b from-navy-900 via-navy-900 to-navy-800 text-white hero-grid-bg relative overflow-hidden">
+            <!-- Dekorasi Cahaya Latar -->
+            <div class="absolute -top-24 -left-24 w-96 h-96 bg-sky-500/15 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute bottom-0 right-0 w-96 h-96 bg-gold-400/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 lg:py-24 relative z-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    <!-- Kolom Kiri: Teks & CTA -->
+                    <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-navy-800/90 border border-sky-400/30 text-sky-300 text-xs sm:text-sm font-semibold shadow-sm">
+                            <span class="w-2.5 h-2.5 rounded-full bg-gold-400 animate-pulse"></span>
+                            Matematika Kelas XI SMA/MA • Kurikulum Merdeka
+                        </div>
+
+                        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
+                            <span class="text-white">SIRKEL</span>
+                            <span class="block text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-sky-300 to-gold-400 mt-1">
+                                Jelajahi Lingkaran, Taklukkan Tantangan!
+                            </span>
+                        </h1>
+
+                        <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                            Sistem Asesmen Interaktif Lingkaran berbasis gamifikasi untuk menguji dan memperdalam pemahamanmu tentang <strong class="text-white">Sudut Pusat dan Sudut Keliling Lingkaran</strong> melalui 6 level bertahap, diagram geometris presisi, umpan balik langsung, serta pembahasan matematis sistematis.
+                        </p>
+
+                        <!-- Info Ringkas Badges -->
+                        <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto lg:mx-0 pt-2">
+                            <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-3 text-center">
+                                <div class="text-gold-400 font-extrabold text-xl sm:text-2xl font-mono">6</div>
+                                <div class="text-xs text-slate-400 font-medium">Level Bertahap</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-3 text-center">
+                                <div class="text-sky-400 font-extrabold text-xl sm:text-2xl font-mono">40</div>
+                                <div class="text-xs text-slate-400 font-medium">Soal Visual SVG</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-700/80 rounded-2xl p-3 text-center">
+                                <div class="text-emerald-400 font-extrabold text-xl sm:text-2xl font-mono">100%</div>
+                                <div class="text-xs text-slate-400 font-medium">Pembahasan Lengkap</div>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Aksi -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
+                            <button onclick="startAdventure()" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-navy-900 font-extrabold text-base sm:text-lg shadow-xl shadow-gold-500/20 transform hover:-translate-y-0.5 transition flex items-center justify-center gap-3">
+                                <i class="fa-solid fa-rocket"></i>
+                                <span id="landing-cta-text">Mulai Petualangan</span>
+                            </button>
+                            <button onclick="openGuideModal()" class="w-full sm:w-auto px-7 py-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-white font-bold text-base border border-slate-600 transition flex items-center justify-center gap-3">
+                                <i class="fa-solid fa-book-open text-sky-400"></i>
+                                <span>Petunjuk Penggunaan</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Ilustrasi Geometri Lingkaran Beranimasi -->
+                    <div class="lg:col-span-5 flex justify-center">
+                        <div class="relative w-72 h-72 sm:w-96 sm:h-96 flex items-center justify-center animate-float">
+                            <!-- Lingkaran Luar Berputar -->
+                            <svg class="w-full h-full drop-shadow-2xl" viewBox="0 0 360 360" fill="none">
+                                <!-- Cincin Busur Luar Berputar -->
+                                <g class="origin-center animate-spin-slow">
+                                    <circle cx="180" cy="180" r="165" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="10 8" opacity="0.45"/>
+                                    <circle cx="180" cy="15" r="5" fill="#FACC15"/>
+                                    <circle cx="345" cy="180" r="4" fill="#38BDF8"/>
+                                    <circle cx="180" cy="345" r="5" fill="#FACC15"/>
+                                    <circle cx="15" cy="180" r="4" fill="#38BDF8"/>
+                                </g>
+                                <!-- Cincin Tengah Berputar Berlawanan -->
+                                <g class="origin-center animate-spin-reverse-slow">
+                                    <circle cx="180" cy="180" r="142" stroke="#FACC15" stroke-width="1.2" stroke-dasharray="4 10" opacity="0.35"/>
+                                </g>
+                                <!-- Lingkaran Utama -->
+                                <circle cx="180" cy="180" r="120" fill="#0F172A" fill-opacity="0.85" stroke="#38BDF8" stroke-width="3.5"/>
+                                
+                                <!-- Sorotan Busur AB (Kuning) -->
+                                <path d="M 180 60 A 120 120 0 0 1 283.9 240" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/>
+                                
+                                <!-- Juring Sudut Pusat AOB -->
+                                <path d="M 180 180 L 180 60 A 120 120 0 0 1 283.9 240 Z" fill="#FACC15" fill-opacity="0.16"/>
+                                
+                                <!-- Sudut Keliling ACB (C di kiri bawah) -->
+                                <line x1="76.1" y1="240" x2="180" y2="60" stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="5 4"/>
+                                <line x1="76.1" y1="240" x2="283.9" y2="240" stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="5 4"/>
+                                
+                                <!-- Jari-jari Sudut Pusat OA & OB -->
+                                <line x1="180" y1="180" x2="180" y2="60" stroke="#FACC15" stroke-width="3"/>
+                                <line x1="180" y1="180" x2="283.9" y2="240" stroke="#FACC15" stroke-width="3"/>
+
+                                <!-- Busur Kecil Sudut Pusat (2α) -->
+                                <path d="M 180 150 A 30 30 0 0 1 206 195" stroke="#FACC15" stroke-width="2.5" fill="none"/>
+                                <!-- Busur Kecil Sudut Keliling (α) -->
+                                <path d="M 93 210 A 34 34 0 0 1 110 240" stroke="#38BDF8" stroke-width="2.5" fill="none"/>
+
+                                <!-- Titik-titik Geometri -->
+                                <circle cx="180" cy="180" r="6" fill="#FACC15" stroke="#0F172A" stroke-width="2"/>
+                                <circle cx="180" cy="60" r="6" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5"/>
+                                <circle cx="283.9" cy="240" r="6" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5"/>
+                                <circle cx="76.1" cy="240" r="6" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/>
+
+                                <!-- Label Notasi -->
+                                <text x="163" y="185" fill="#FACC15" font-weight="bold" font-size="14" font-family="JetBrains Mono">O</text>
+                                <text x="175" y="47" fill="#FFFFFF" font-weight="bold" font-size="15" font-family="JetBrains Mono">A</text>
+                                <text x="294" y="248" fill="#FFFFFF" font-weight="bold" font-size="15" font-family="JetBrains Mono">B</text>
+                                <text x="56" y="248" fill="#38BDF8" font-weight="bold" font-size="15" font-family="JetBrains Mono">C</text>
+                                <text x="208" y="168" fill="#FACC15" font-weight="bold" font-size="13" font-family="JetBrains Mono">2α</text>
+                                <text x="114" y="226" fill="#38BDF8" font-weight="bold" font-size="13" font-family="JetBrains Mono">α</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu Ringkasan Materi di Bawah Hero -->
+            <div class="bg-slate-50 text-navy-900 py-12 border-t border-slate-200">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center max-w-2xl mx-auto mb-10">
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-navy-900">Peta Perjalanan Belajar</h2>
+                        <p class="text-slate-600 mt-2 text-sm sm:text-base">Kuasai konsep geometri lingkaran secara bertahap mulai dari pengenalan unsur hingga tantangan penalaran tingkat tinggi.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-compass-drafting"></i>
+                            </div>
+                            <h3 class="font-bold text-lg text-navy-900">1. Konsep & Unsur Dasar</h3>
+                            <p class="text-slate-600 text-sm mt-2 leading-relaxed">Membedakan titik pusat, busur yang dihadapi, kaki sudut, serta karakteristik sudut pusat dan sudut keliling.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-calculator"></i>
+                            </div>
+                            <h3 class="font-bold text-lg text-navy-900">2. Hubungan & Teorema</h3>
+                            <p class="text-slate-600 text-sm mt-2 leading-relaxed">Menerapkan teorema $\angle \text{Pusat} = 2 \times \angle \text{Keliling}$, sudut menghadap diameter ($90^\circ$), dan segi empat tali busur.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                            <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-award"></i>
+                            </div>
+                            <h3 class="font-bold text-lg text-navy-900">3. Evaluasi & Rapor Digital</h3>
+                            <p class="text-slate-600 text-sm mt-2 leading-relaxed">Selesaikan Evaluasi Akhir untuk memperoleh grafik perkembangan skor dan rapor asesmen siap cetak (PDF).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. HALAMAN IDENTITAS PESERTA DIDIK -->
+        <section id="view-identity" class="view-section hidden py-12 px-4 sm:px-6 lg:px-8 max-w-xl mx-auto">
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-navy-900 to-navy-800 px-6 py-8 text-white text-center relative">
+                    <div class="w-14 h-14 rounded-2xl bg-gold-400 text-navy-900 flex items-center justify-center text-2xl font-extrabold mx-auto mb-3 shadow-lg">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                    <h2 class="text-2xl font-extrabold">Identitas Peserta Didik</h2>
+                    <p class="text-sky-300 text-sm mt-1">Lengkapi data dirimu sebelum memulai petualangan asesmen SIRKEL</p>
+                </div>
+
+                <form id="identity-form" onsubmit="submitIdentity(event)" class="p-6 sm:p-8 space-y-5">
+                    <div>
+                        <label for="student-name" class="block text-sm font-bold text-navy-900 mb-1.5">Nama Lengkap <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-id-card"></i>
+                            </span>
+                            <input type="text" id="student-name" required placeholder="Contoh: Nabila Azzahra"
+                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none transition text-navy-900 font-medium">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="student-class" class="block text-sm font-bold text-navy-900 mb-1.5">Kelas <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-chalkboard-user"></i>
+                                </span>
+                                <input type="text" id="student-class" required placeholder="Contoh: XI IPA 1 / XI-A"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none transition text-navy-900 font-medium">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="student-absen" class="block text-sm font-bold text-navy-900 mb-1.5">Nomor Absen <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-hashtag"></i>
+                                </span>
+                                <input type="number" id="student-absen" min="1" max="60" required placeholder="Contoh: 14"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none transition text-navy-900 font-medium">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 flex items-start gap-3 text-xs sm:text-sm text-navy-800">
+                        <i class="fa-solid fa-shield-halved text-sky-600 text-lg mt-0.5"></i>
+                        <p>Progres dan nilai pengerjaanmu akan tersimpan otomatis di perangkat ini sehingga kamu dapat melanjutkannya kapan saja.</p>
+                    </div>
+
+                    <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                        <button type="button" onclick="navigateTo('landing')" class="w-full sm:w-1/3 py-3.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 transition">
+                            Kembali
+                        </button>
+                        <button type="submit" class="w-full sm:w-2/3 py-3.5 px-6 rounded-xl bg-gradient-to-r from-navy-800 to-sky-600 hover:from-navy-900 hover:to-sky-500 text-white font-bold shadow-lg shadow-sky-600/20 transition flex items-center justify-center gap-2">
+                            <span>Mulai Asesmen</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- 3. DASHBOARD PESERTA DIDIK -->
+        <section id="view-dashboard" class="view-section hidden py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8">
+            <!-- Banner Sapaan & Ringkasan Identitas -->
+            <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-sky-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute right-0 top-0 opacity-10 pointer-events-none">
+                    <svg class="w-64 h-64" viewBox="0 0 200 200" fill="none">
+                        <circle cx="140" cy="60" r="90" stroke="#FACC15" stroke-width="8"/>
+                        <circle cx="140" cy="60" r="55" stroke="#38BDF8" stroke-width="4" stroke-dasharray="8 8"/>
+                    </svg>
+                </div>
+
+                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-gold-300 text-xs font-semibold mb-3">
+                            <i class="fa-solid fa-compass"></i>
+                            <span>Materi: Sudut Pusat & Sudut Keliling Lingkaran</span>
+                        </div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold">
+                            Halo, <span id="dash-student-name" class="text-gold-400">Peserta Didik</span>! 👋
+                        </h1>
+                        <p class="text-sky-200 text-sm sm:text-base mt-1">
+                            Kelas <strong id="dash-student-class" class="text-white">-</strong> • No. Absen <strong id="dash-student-absen" class="text-white">-</strong>
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="openIdentityEditModal()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold border border-white/15 transition flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square text-sky-300"></i>
+                            <span>Edit Identitas</span>
+                        </button>
+                        <button id="dash-report-btn" onclick="navigateTo('report')" class="hidden px-4 py-2.5 rounded-xl bg-gold-400 hover:bg-gold-300 text-navy-900 text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-certificate"></i>
+                            <span>Lihat Rapor Hasil</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Progress Bar Keseluruhan -->
+                <div class="mt-6 pt-6 border-t border-white/15">
+                    <div class="flex justify-between items-center text-xs sm:text-sm font-semibold mb-2">
+                        <span class="text-sky-200">Progres Penyelesaian Asesmen Keseluruhan</span>
+                        <span id="dash-overall-percent" class="text-gold-400 font-mono text-base font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-navy-950/70 rounded-full overflow-hidden p-0.5 border border-white/10">
+                        <div id="dash-overall-bar" class="h-full bg-gradient-to-r from-sky-400 to-gold-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu Statistik Utama -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Level Selesai</div>
+                        <div class="text-xl sm:text-2xl font-extrabold text-navy-900 font-mono"><span id="stat-levels-done">0</span> / 6</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Poin Level</div>
+                        <div class="text-xl sm:text-2xl font-extrabold text-navy-900 font-mono"><span id="stat-total-score">0</span> <span class="text-xs text-slate-400 font-sans">/ 600</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rata-rata Nilai</div>
+                        <div class="text-xl sm:text-2xl font-extrabold text-navy-900 font-mono" id="stat-avg-score">0</div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Evaluasi Akhir</div>
+                        <div class="text-sm sm:text-base font-extrabold text-navy-900" id="stat-final-status">Terkunci</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid 6 Level Asesmen -->
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-navy-900">Enam Level Tantangan</h2>
+                        <p class="text-slate-600 text-xs sm:text-sm">Selesaikan setiap level secara berurutan untuk membuka tantangan berikutnya.</p>
+                    </div>
+                </div>
+
+                <div id="levels-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- Kartu Level 1-6 Dirender via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Kartu Evaluasi Akhir -->
+            <div id="final-exam-card" class="rounded-3xl border-2 p-6 sm:p-8 transition-all">
+                <!-- Dirender via JavaScript -->
+            </div>
+
+            <!-- Grafik Perkembangan Mini di Dashboard -->
+            <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-navy-900">Grafik Perkembangan Nilai</h3>
+                        <p class="text-xs text-slate-500">Perbandingan capaian skor pada setiap tahapan asesmen (skala 0–100)</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200">
+                        <i class="fa-solid fa-bolt text-gold-500"></i> Pembaruan Otomatis
+                    </span>
+                </div>
+                <div id="dashboard-chart-container" class="w-full overflow-x-auto">
+                    <!-- SVG Chart dirender via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. ANTARMUKA PENGERJAAN SOAL (QUIZ) -->
+        <section id="view-quiz" class="view-section hidden py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
+            <!-- Header Quiz -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-3">
+                        <button onclick="confirmExitQuiz()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>Dashboard</span>
+                        </button>
+                        <div>
+                            <span id="quiz-level-badge" class="text-xs font-extrabold uppercase tracking-wider text-sky-600 block">LEVEL 1</span>
+                            <h2 id="quiz-level-title" class="text-base sm:text-lg font-extrabold text-navy-900">Mengenal Unsur Lingkaran</h2>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="text-right">
+                            <span class="text-xs text-slate-500 block">Progres Soal</span>
+                            <span id="quiz-progress-text" class="text-sm sm:text-base font-extrabold font-mono text-navy-900">1 dari 5</span>
+                        </div>
+                        <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-mono text-xs sm:text-sm font-bold">
+                            Skor: <span id="quiz-current-score">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigasi Nomor Soal (Pills) -->
+                <div id="quiz-question-pills" class="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
+                    <!-- Pills dirender via JS -->
+                </div>
+            </div>
+
+            <!-- Area Utama Soal & Diagram -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Kolom Diagram SVG -->
+                <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col items-center justify-center">
+                    <div class="w-full flex items-center justify-between text-xs font-semibold text-slate-400 mb-2">
+                        <span><i class="fa-solid fa-draw-polygon text-sky-500 mr-1"></i> Ilustrasi Geometri</span>
+                        <span class="font-mono">Skala Visual</span>
+                    </div>
+                    <div id="quiz-svg-container" class="w-full max-w-[300px] aspect-square flex items-center justify-center bg-slate-50 rounded-2xl border border-slate-100 p-2">
+                        <!-- Diagram SVG dirender dinamis -->
+                    </div>
+                    <p id="quiz-svg-caption" class="text-xs text-slate-500 text-center mt-3 font-medium">
+                        Perhatikan titik pusat O, jari-jari, dan busur pada gambar di atas.
+                    </p>
+                </div>
+
+                <!-- Kolom Pertanyaan & Pilihan Jawaban -->
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-navy-900 text-white text-xs font-bold font-mono mb-4">
+                            <span>PERTANYAAN #<span id="quiz-q-num">1</span></span>
+                        </div>
+                        <p id="quiz-question-text" class="text-navy-900 text-base sm:text-lg font-semibold leading-relaxed">
+                            Memuat pertanyaan...
+                        </p>
+
+                        <!-- Empat Pilihan Jawaban -->
+                        <div id="quiz-options-container" class="mt-6 space-y-3">
+                            <!-- Tombol Opsi A, B, C, D dirender via JS -->
+                        </div>
+
+                        <!-- Tombol Periksa Jawaban -->
+                        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <span id="quiz-hint-status" class="text-xs text-slate-500 font-medium">
+                                Pilih salah satu jawaban, lalu klik <strong>Periksa Jawaban</strong>.
+                            </span>
+                            <button id="btn-check-answer" onclick="checkCurrentAnswer()" disabled
+                                class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-navy-800 to-sky-600 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-check-double"></i>
+                                <span>Periksa Jawaban</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Umpan Balik & Pembahasan (Muncul setelah jawaban diperiksa) -->
+                    <div id="quiz-feedback-card" class="hidden rounded-3xl border-2 p-6 shadow-md transition-all">
+                        <div class="flex items-start gap-4">
+                            <div id="feedback-icon-box" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="feedback-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider">Benar!</span>
+                                    <span id="feedback-points" class="text-xs font-mono font-bold text-slate-600">+20 Poin</span>
+                                </div>
+                                <h4 id="feedback-title" class="font-bold text-base sm:text-lg mt-1.5">Luar biasa! Pemahamanmu sangat tepat.</h4>
+                                <p id="feedback-correct-key" class="text-sm font-bold mt-1 hidden"></p>
+                                
+                                <div class="mt-4 bg-white/90 rounded-2xl p-4 border border-slate-200/80">
+                                    <div class="text-xs font-extrabold uppercase tracking-wider text-navy-800 mb-1.5 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-lightbulb text-gold-500"></i> Pembahasan Langkah demi Langkah:
+                                    </div>
+                                    <div id="feedback-explanation" class="text-sm text-slate-700 leading-relaxed space-y-1.5">
+                                        <!-- Pembahasan sistematis -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigasi Sebelumnya / Selanjutnya / Selesaikan -->
+                    <div class="flex items-center justify-between gap-4 pt-2">
+                        <button id="btn-prev-q" onclick="prevQuestion()" class="px-5 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-navy-900 font-bold text-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-chevron-left"></i>
+                            <span>Sebelumnya</span>
+                        </button>
+
+                        <button id="btn-next-q" onclick="nextQuestion()" class="px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                            <span>Selanjutnya</span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+
+                        <button id="btn-finish-level" onclick="confirmFinishLevel()" class="hidden px-6 py-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-navy-900 font-extrabold text-sm shadow-lg transition flex items-center gap-2">
+                            <i class="fa-solid fa-flag-checkered"></i>
+                            <span id="btn-finish-text">Selesaikan Level</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. HALAMAN HASIL AKHIR / RAPOR ASESMEN -->
+        <section id="view-report" class="view-section hidden py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-6">
+            <!-- Action Bar (Tidak ikut tercetak) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+                <button onclick="navigateTo('dashboard')" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-900 font-bold text-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Kembali ke Dashboard</span>
+                </button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                        <i class="fa-solid fa-print text-gold-400"></i>
+                        <span>Cetak / Simpan PDF</span>
+                    </button>
+                    <button onclick="confirmResetAll()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>Ulangi Asesmen</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lembar Rapor Digital -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden print-card">
+                <!-- Header Rapor -->
+                <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-sky-900 text-white p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/15 pb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-gold-400 text-navy-900 flex items-center justify-center text-2xl font-extrabold">
+                                <i class="fa-solid fa-award"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">Laporan Hasil Asesmen Digital</div>
+                                <h1 class="text-2xl sm:text-3xl font-extrabold">SIRKEL — Matematika Kelas XI</h1>
+                            </div>
+                        </div>
+                        <div class="text-left sm:text-right text-xs text-sky-200">
+                            <div>Materi: <strong class="text-white">Sudut Pusat & Sudut Keliling</strong></div>
+                            <div id="report-date" class="mt-0.5">Tanggal: -</div>
+                        </div>
+                    </div>
+
+                    <!-- Identitas Siswa pada Rapor -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6">
+                        <div class="bg-white/10 rounded-2xl p-3.5">
+                            <div class="text-xs text-sky-300">Nama Peserta Didik</div>
+                            <div id="report-name" class="font-bold text-base sm:text-lg text-white mt-0.5">-</div>
+                        </div>
+                        <div class="bg-white/10 rounded-2xl p-3.5">
+                            <div class="text-xs text-sky-300">Kelas</div>
+                            <div id="report-class" class="font-bold text-base sm:text-lg text-white mt-0.5">-</div>
+                        </div>
+                        <div class="bg-white/10 rounded-2xl p-3.5">
+                            <div class="text-xs text-sky-300">Nomor Absen</div>
+                            <div id="report-absen" class="font-bold text-base sm:text-lg text-white mt-0.5">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Pencapaian Akhir -->
+                <div class="p-6 sm:p-8 space-y-8">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-center">
+                            <div class="text-xs font-bold text-sky-800 uppercase">Rata-rata Keseluruhan</div>
+                            <div id="report-avg-score" class="text-3xl font-extrabold text-navy-900 font-mono mt-1">0</div>
+                            <div id="report-overall-predikat" class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-600 text-white">-</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center">
+                            <div class="text-xs font-bold text-amber-800 uppercase">Nilai Evaluasi Akhir</div>
+                            <div id="report-final-score" class="text-3xl font-extrabold text-navy-900 font-mono mt-1">0</div>
+                            <div class="text-xs text-amber-700 mt-1.5 font-medium">Skala Maksimal 100</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                            <div class="text-xs font-bold text-emerald-800 uppercase">Total Jawaban Benar</div>
+                            <div class="text-3xl font-extrabold text-emerald-700 font-mono mt-1"><span id="report-total-correct">0</span><span class="text-base text-slate-400">/40</span></div>
+                            <div id="report-accuracy" class="text-xs text-emerald-700 mt-1.5 font-semibold">Akurasi 0%</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-center">
+                            <div class="text-xs font-bold text-rose-800 uppercase">Total Jawaban Salah</div>
+                            <div id="report-total-wrong" class="text-3xl font-extrabold text-rose-700 font-mono mt-1">0</div>
+                            <div class="text-xs text-rose-700 mt-1.5 font-medium">Dari 40 Soal Total</div>
+                        </div>
+                    </div>
+
+                    <!-- Pesan Apresiasi Personal -->
+                    <div id="report-appreciation-box" class="rounded-2xl bg-gradient-to-r from-amber-50 to-sky-50 border border-amber-200 p-5 flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-gold-400 text-navy-900 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-quote-left"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-navy-900 text-base">Catatan & Apresiasi Capaian Belajar</h3>
+                            <p id="report-appreciation-text" class="text-sm text-slate-700 mt-1 leading-relaxed">-</p>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Rincian Nilai Per Tahapan -->
+                    <div>
+                        <h3 class="text-lg font-extrabold text-navy-900 mb-3">Rincian Hasil Per Level & Evaluasi Akhir</h3>
+                        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-navy-900 text-white">
+                                        <th class="py-3.5 px-4 font-bold">Tahapan Asesmen</th>
+                                        <th class="py-3.5 px-4 font-bold">Fokus Materi</th>
+                                        <th class="py-3.5 px-4 font-bold text-center">Benar / Soal</th>
+                                        <th class="py-3.5 px-4 font-bold text-center">Skor</th>
+                                        <th class="py-3.5 px-4 font-bold text-center">Kategori</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-table-body" class="divide-y divide-slate-200">
+                                    <!-- Baris tabel dirender via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Perkembangan Lengkap -->
+                    <div>
+                        <h3 class="text-lg font-extrabold text-navy-900 mb-3">Grafik Perkembangan Skor Asesmen</h3>
+                        <div id="report-chart-container" class="w-full bg-slate-50 rounded-2xl border border-slate-200 p-4 overflow-x-auto">
+                            <!-- Grafik SVG dirender via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-navy-950 text-slate-400 py-6 border-t border-slate-800 text-xs sm:text-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="font-extrabold text-white">SIRKEL</span>
+                <span>• Sistem Asesmen Interaktif Lingkaran (Kelas XI SMA/MA)</span>
+            </div>
+            <div>Jelajahi Lingkaran, Taklukkan Tantangan!</div>
+        </div>
+    </footer>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- ==================== MODAL DIALOG UNIVERSAL ==================== -->
+    <div id="modal-backdrop" class="fixed inset-0 z-50 bg-navy-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div id="modal-box" class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all">
+            <!-- Konten Modal Dinamis -->
+        </div>
+    </div>
+
+    <!-- ==================== LOGIKA & BANK SOAL TERSTRUKTUR ==================== -->
+    <script>
+        /**
+         * ============================================================================
+         * 1. GENERATOR DIAGRAM SVG GEOMETRI LINGKARAN PRESISI
+         * ============================================================================
+         * Menghasilkan diagram lingkaran tajam dan akurat secara matematis berdasarkan
+         * parameter titik sudut (dalam derajat), busur sorotan, dan label sudut.
+         */
+        const CircleSVG = {
+            // Konversi derajat (0° kanan, searah jarum jam) ke koordinat SVG (pusat 150,150, r=105)
+            polar(deg, r = 105, cx = 150, cy = 150) {
+                const rad = (deg * Math.PI) / 180;
+                return {
+                    x: Number((cx + r * Math.cos(rad)).toFixed(1)),
+                    y: Number((cy + r * Math.sin(rad)).toFixed(1))
+                };
+            },
+
+            // Membuat path busur lingkaran dari sudut startDeg ke endDeg (searah jarum jam)
+            arcPath(startDeg, endDeg, r = 105, cx = 150, cy = 150) {
+                const start = this.polar(startDeg, r, cx, cy);
+                const end = this.polar(endDeg, r, cx, cy);
+                let diff = (endDeg - startDeg + 360) % 360;
+                const largeArc = diff > 180 ? 1 : 0;
+                return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y}`;
+            },
+
+            // Membuat sektor (juring) untuk menyoroti daerah sudut pusat
+            sectorPath(startDeg, endDeg, r = 34, cx = 150, cy = 150) {
+                const start = this.polar(startDeg, r, cx, cy);
+                const end = this.polar(endDeg, r, cx, cy);
+                let diff = (endDeg - startDeg + 360) % 360;
+                const largeArc = diff > 180 ? 1 : 0;
+                return `M ${cx} ${cy} L ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y} Z`;
+            },
+
+            // Render utama diagram lingkaran berdasarkan konfigurasi tiap soal
+            render(cfg) {
+                const cx = 150, cy = 150, r = 102;
+                let elements = [];
+
+                // Latar belakang grid halus
+                elements.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2.5"/>`);
+
+                // Sorotan busur utama jika ada
+                if (cfg.highlightArc) {
+                    const [a1, a2] = cfg.highlightArc;
+                    elements.push(`<path d="${this.arcPath(a1, a2, r)}" stroke="#FACC15" stroke-width="6" stroke-linecap="round" fill="none"/>`);
+                }
+
+                // Daerah sudut (juring) jika ada
+                if (cfg.sector) {
+                    const { vertexDeg, startDeg, endDeg, color = '#FACC15', radius = 32 } = cfg.sector;
+                    if (vertexDeg === 'O') {
+                        elements.push(`<path d="${this.sectorPath(startDeg, endDeg, radius, cx, cy)}" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="1.8"/>`);
+                    } else {
+                        const v = this.polar(vertexDeg, r);
+                        elements.push(`<path d="${this.sectorPath(startDeg, endDeg, radius, v.x, v.y)}" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="1.8"/>`);
+                    }
+                }
+
+                // Garis-garis (jari-jari, tali busur, diameter)
+                if (cfg.lines) {
+                    cfg.lines.forEach(line => {
+                        const p1 = line.from === 'O' ? { x: cx, y: cy } : this.polar(line.from, r);
+                        const p2 = line.to === 'O' ? { x: cx, y: cy } : this.polar(line.to, r);
+                        const stroke = line.color || '#0284C7';
+                        const dash = line.dashed ? 'stroke-dasharray="5 4"' : '';
+                        const width = line.width || 2.3;
+                        elements.push(`<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${stroke}" stroke-width="${width}" ${dash} stroke-linecap="round"/>`);
+                    });
+                }
+
+                // Tanda siku-siku (90 derajat) jika diperlukan
+                if (cfg.rightAngle) {
+                    const v = this.polar(cfg.rightAngle.vertex, r);
+                    const p1 = this.polar(cfg.rightAngle.p1, r);
+                    const p2 = this.polar(cfg.rightAngle.p2, r);
+                    const u1 = { x: (p1.x - v.x) / Math.hypot(p1.x - v.x, p1.y - v.y) * 14, y: (p1.y - v.y) / Math.hypot(p1.x - v.x, p1.y - v.y) * 14 };
+                    const u2 = { x: (p2.x - v.x) / Math.hypot(p2.x - v.x, p2.y - v.y) * 14, y: (p2.y - v.y) / Math.hypot(p2.x - v.x, p2.y - v.y) * 14 };
+                    elements.push(`<path d="M ${v.x + u1.x} ${v.y + u1.y} L ${v.x + u1.x + u2.x} ${v.y + u1.y + u2.y} L ${v.x + u2.x} ${v.y + u2.y}" fill="none" stroke="#EAB308" stroke-width="2"/>`);
+                }
+
+                // Titik Pusat O
+                if (cfg.showCenter !== false) {
+                    elements.push(`<circle cx="${cx}" cy="${cy}" r="4.5" fill="#FACC15" stroke="#0F172A" stroke-width="1.8"/>`);
+                    const ox = cfg.centerLabelOffset ? cx + cfg.centerLabelOffset[0] : cx - 14;
+                    const oy = cfg.centerLabelOffset ? cy + cfg.centerLabelOffset[1] : cy + 5;
+                    elements.push(`<text x="${ox}" y="${oy}" fill="#0F172A" font-weight="800" font-size="13" font-family="JetBrains Mono">O</text>`);
+                }
+
+                // Titik-titik pada keliling lingkaran
+                if (cfg.points) {
+                    cfg.points.forEach(pt => {
+                        const pos = this.polar(pt.deg, r);
+                        const lblPos = this.polar(pt.deg, r + 18);
+                        const ptColor = pt.color || '#0284C7';
+                        elements.push(`<circle cx="${pos.x}" cy="${pos.y}" r="4.8" fill="${ptColor}" stroke="#FFFFFF" stroke-width="1.8"/>`);
+                        elements.push(`<text x="${lblPos.x - 5}" y="${lblPos.y + 4}" fill="#0F172A" font-weight="800" font-size="13" font-family="JetBrains Mono">${pt.label}</text>`);
+                    });
+                }
+
+                // Label Teks Sudut / Nilai di dalam diagram
+                if (cfg.labels) {
+                    cfg.labels.forEach(lbl => {
+                        const bg = lbl.bg ? `<rect x="${lbl.x - 4}" y="${lbl.y - 12}" width="${lbl.text.length * 7.5 + 8}" height="17" rx="4" fill="#FEF9C3" stroke="#FACC15" stroke-width="1"/>` : '';
+                        elements.push(`${bg}<text x="${lbl.x}" y="${lbl.y}" fill="${lbl.color || '#1E3A8A'}" font-weight="800" font-size="12" font-family="JetBrains Mono">${lbl.text}</text>`);
+                    });
+                }
+
+                return `<svg viewBox="0 0 300 300" class="w-full h-full">${elements.join('')}</svg>`;
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 2. BANK SOAL TERSTRUKTUR (6 LEVEL × 5 SOAL + EVALUASI AKHIR 10 SOAL = 40 SOAL)
+         * ============================================================================
+         */
+        const ASSESSMENT_DATA = {
+            levels: [
+                {
+                    id: 1,
+                    title: "Level 1 – Mengenal Unsur Lingkaran",
+                    shortTitle: "Unsur Lingkaran",
+                    focus: "Pengertian sudut pusat, sudut keliling, titik pusat, busur, dan kaki sudut",
+                    icon: "fa-compass",
+                    questions: [
+                        {
+                            id: "L1Q1",
+                            text: "Perhatikan gambar lingkaran di samping. Titik sudut dari ∠AOB berada tepat di titik O yang merupakan pusat lingkaran, dan kedua kaki sudutnya (OA dan OB) berupa jari-jari lingkaran. Berdasarkan ciri tersebut, ∠AOB disebut sebagai ...",
+                            caption: "Lingkaran berpusat di O dengan jari-jari OA dan OB",
+                            svg: {
+                                highlightArc: [315, 45],
+                                sector: { vertexDeg: 'O', startDeg: 315, endDeg: 45, color: '#FACC15' },
+                                lines: [{ from: 'O', to: 315, color: '#1E3A8A' }, { from: 'O', to: 45, color: '#1E3A8A' }],
+                                points: [{ deg: 315, label: 'A' }, { deg: 45, label: 'B' }]
+                            },
+                            options: [
+                                "Sudut keliling lingkaran",
+                                "Sudut pusat lingkaran",
+                                "Sudut luar lingkaran",
+                                "Sudut berpelurus"
+                            ],
+                            correct: 1,
+                            explanation: "Sudut pusat adalah sudut yang titik sudutnya terletak tepat di titik pusat lingkaran (O) dan kedua kaki sudutnya merupakan jari-jari lingkaran (OA dan OB)."
+                        },
+                        {
+                            id: "L1Q2",
+                            text: "Pada gambar di samping, titik sudut C terletak pada keliling (lengkungan) lingkaran, sedangkan kaki-kaki sudutnya (CA dan CB) merupakan tali busur lingkaran. Sudut ACB disebut sebagai ...",
+                            caption: "Titik C berada pada keliling lingkaran",
+                            svg: {
+                                highlightArc: [320, 40],
+                                sector: { vertexDeg: 180, startDeg: 332, endDeg: 28, color: '#38BDF8', radius: 36 },
+                                lines: [{ from: 180, to: 320, color: '#0284C7' }, { from: 180, to: 40, color: '#0284C7' }],
+                                points: [{ deg: 320, label: 'A' }, { deg: 40, label: 'B' }, { deg: 180, label: 'C', color: '#EAB308' }]
+                            },
+                            options: [
+                                "Sudut pusat lingkaran",
+                                "Sudut siku-siku pusat",
+                                "Sudut keliling lingkaran",
+                                "Sudut refleks lingkaran"
+                            ],
+                            correct: 2,
+                            explanation: "Sudut keliling adalah sudut yang titik sudutnya terletak pada keliling lingkaran dan kedua kaki sudutnya berupa tali busur yang memotong lingkaran."
+                        },
+                        {
+                            id: "L1Q3",
+                            text: "Perhatikan gambar lingkaran berpusat di O. Daerah lengkungan lingkaran berwarna kuning yang dibatasi oleh titik P dan titik Q serta berada tepat di depan ∠POQ dinamakan ...",
+                            caption: "Lengkungan PQ berwarna kuning di hadapan ∠POQ",
+                            svg: {
+                                highlightArc: [230, 310],
+                                lines: [{ from: 'O', to: 230, color: '#1E3A8A' }, { from: 'O', to: 310, color: '#1E3A8A' }],
+                                points: [{ deg: 230, label: 'P' }, { deg: 310, label: 'Q' }]
+                            },
+                            options: [
+                                "Busur PQ yang dihadapi ∠POQ",
+                                "Tali busur PQ",
+                                "Apotema lingkaran",
+                                "Diameter lingkaran"
+                            ],
+                            correct: 0,
+                            explanation: "Garis lengkung yang merupakan bagian dari keliling lingkaran dan terletak di antara dua titik pada lingkaran (P dan Q) disebut busur lingkaran (Busur PQ)."
+                        },
+                        {
+                            id: "L1Q4",
+                            text: "Diketahui ∠KLM adalah sudut keliling pada lingkaran berpusat di O seperti pada gambar. Manakah pasangan ruas garis yang merupakan kaki-kaki sudut dari ∠KLM?",
+                            caption: "Sudut keliling ∠KLM pada lingkaran O",
+                            svg: {
+                                highlightArc: [260, 20],
+                                lines: [{ from: 150, to: 260, color: '#0284C7', width: 2.8 }, { from: 150, to: 20, color: '#0284C7', width: 2.8 }],
+                                points: [{ deg: 260, label: 'K' }, { deg: 150, label: 'L', color: '#EAB308' }, { deg: 20, label: 'M' }]
+                            },
+                            options: [
+                                "Jari-jari OK dan OM",
+                                "Tali busur LK dan LM",
+                                "Busur KM dan diameter KL",
+                                "Jari-jari OL dan tali busur KM"
+                            ],
+                            correct: 1,
+                            explanation: "Pada penamaan sudut ∠KLM, huruf tengah L adalah titik sudutnya. Maka kaki-kaki sudutnya adalah ruas garis yang berpangkal di L, yaitu tali busur LK dan tali busur LM."
+                        },
+                        {
+                            id: "L1Q5",
+                            text: "Manakah pernyataan berikut yang PALING TEPAT membedakan sudut pusat dan sudut keliling dalam suatu lingkaran?",
+                            caption: "Perbandingan posisi titik sudut α (pusat) dan β (keliling)",
+                            svg: {
+                                highlightArc: [320, 40],
+                                lines: [
+                                    { from: 'O', to: 320, color: '#EAB308' }, { from: 'O', to: 40, color: '#EAB308' },
+                                    { from: 180, to: 320, color: '#0284C7', dashed: true }, { from: 180, to: 40, color: '#0284C7', dashed: true }
+                                ],
+                                points: [{ deg: 320, label: 'A' }, { deg: 40, label: 'B' }, { deg: 180, label: 'C' }],
+                                labels: [{ x: 164, y: 154, text: 'α', color: '#B45309' }, { x: 75, y: 154, text: 'β', color: '#0284C7' }]
+                            },
+                            options: [
+                                "Titik sudut pusat berada di keliling, sedangkan titik sudut keliling di pusat O",
+                                "Kaki sudut pusat berupa tali busur, sedangkan kaki sudut keliling berupa jari-jari",
+                                "Titik sudut pusat berada di titik pusat lingkaran, sedangkan titik sudut keliling berada pada keliling lingkaran",
+                                "Sudut pusat dan sudut keliling selalu memiliki besar derajat yang sama"
+                            ],
+                            correct: 2,
+                            explanation: "Perbedaan mendasar terletak pada letak titik sudutnya: sudut pusat ber titik sudut di pusat lingkaran (O), sedangkan sudut keliling bertitik sudut pada lengkungan (keliling) lingkaran."
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: "Level 2 – Memahami Sudut Pusat",
+                    shortTitle: "Sudut Pusat",
+                    focus: "Karakteristik sudut pusat & hubungannya dengan busur yang dihadapi",
+                    icon: "fa-bullseye",
+                    questions: [
+                        {
+                            id: "L2Q1",
+                            text: "Pada gambar lingkaran di samping, terdapat beberapa sudut yang terbentuk. Manakah yang merupakan sudut pusat lingkaran?",
+                            caption: "Identifikasi sudut pusat di antara titik O, A, B, dan C",
+                            svg: {
+                                lines: [
+                                    { from: 'O', to: 300, color: '#EAB308', width: 2.6 },
+                                    { from: 'O', to: 30, color: '#EAB308', width: 2.6 },
+                                    { from: 160, to: 300, color: '#0284C7', dashed: true },
+                                    { from: 160, to: 30, color: '#0284C7', dashed: true }
+                                ],
+                                points: [{ deg: 300, label: 'A' }, { deg: 30, label: 'B' }, { deg: 160, label: 'C' }]
+                            },
+                            options: [
+                                "∠ACB",
+                                "∠CAB",
+                                "∠AOB",
+                                "∠CBA"
+                            ],
+                            correct: 2,
+                            explanation: "Hanya ∠AOB yang memiliki titik sudut di pusat lingkaran O dengan kaki-kaki jari-jari OA dan OB. Sedangkan ∠ACB adalah sudut keliling."
+                        },
+                        {
+                            id: "L2Q2",
+                            text: "Perhatikan gambar lingkaran berpusat di O. Jika panjang busur AB sama dengan panjang busur CD, maka hubungan antara besar sudut pusat ∠AOB dan ∠COD adalah ...",
+                            caption: "Dua busur sama panjang: Busur AB = Busur CD",
+                            svg: {
+                                highlightArc: [230, 290],
+                                sector: { vertexDeg: 'O', startDeg: 230, endDeg: 290, color: '#FACC15' },
+                                lines: [
+                                    { from: 'O', to: 230, color: '#1E3A8A' }, { from: 'O', to: 290, color: '#1E3A8A' },
+                                    { from: 'O', to: 50, color: '#0284C7' }, { from: 'O', to: 110, color: '#0284C7' }
+                                ],
+                                points: [{ deg: 230, label: 'A' }, { deg: 290, label: 'B' }, { deg: 50, label: 'C' }, { deg: 110, label: 'D' }]
+                            },
+                            options: [
+                                "∠AOB = 2 × ∠COD",
+                                "∠AOB = ∠COD",
+                                "∠AOB + ∠COD = 90°",
+                                "∠AOB lebih kecil dari ∠COD"
+                            ],
+                            correct: 1,
+                            explanation: "Besar sudut pusat sebanding dengan panjang busur yang dihadapinya. Karena panjang busur AB sama dengan busur CD, maka besar sudut pusatnya juga sama: ∠AOB = ∠COD."
+                        },
+                        {
+                            id: "L2Q3",
+                            text: "Perhatikan gambar di samping. Garis AB merupakan diameter lingkaran yang melalui titik pusat O. Jika besar ∠AOC = 65°, berapakah besar sudut pusat ∠BOC?",
+                            caption: "Diameter AB melalui pusat O dengan ∠AOC = 65°",
+                            svg: {
+                                lines: [
+                                    { from: 180, to: 0, color: '#1E3A8A', width: 2.5 },
+                                    { from: 'O', to: 295, color: '#EAB308', width: 2.5 }
+                                ],
+                                points: [{ deg: 180, label: 'A' }, { deg: 0, label: 'B' }, { deg: 295, label: 'C' }],
+                                labels: [{ x: 112, y: 138, text: '65°', bg: true }, { x: 172, y: 138, text: '?' }]
+                            },
+                            options: [
+                                "105°",
+                                "115°",
+                                "125°",
+                                "130°"
+                            ],
+                            correct: 1,
+                            explanation: "Karena AB adalah diameter (garis lurus), maka sudut lurus ∠AOB = 180°. Sudut ∠AOC dan ∠BOC saling berpelurus:\n∠BOC = 180° - ∠AOC = 180° - 65° = 115°."
+                        },
+                        {
+                            id: "L2Q4",
+                            text: "Pada gambar lingkaran di samping, panjang busur PQ adalah 1/4 dari keliling lingkaran penuh. Berapakah besar sudut pusat ∠POQ yang menghadap busur PQ?",
+                            caption: "Busur PQ = 1/4 keliling lingkaran",
+                            svg: {
+                                highlightArc: [270, 0],
+                                sector: { vertexDeg: 'O', startDeg: 270, endDeg: 0, color: '#FACC15' },
+                                lines: [{ from: 'O', to: 270, color: '#1E3A8A' }, { from: 'O', to: 0, color: '#1E3A8A' }],
+                                points: [{ deg: 270, label: 'P' }, { deg: 0, label: 'Q' }]
+                            },
+                            options: [
+                                "45°",
+                                "60°",
+                                "90°",
+                                "120°"
+                            ],
+                            correct: 2,
+                            explanation: "Satu putaran penuh lingkaran memiliki sudut pusat sebesar 360°. Karena busur PQ = 1/4 keliling lingkaran, maka:\n∠POQ = 1/4 × 360° = 90°."
+                        },
+                        {
+                            id: "L2Q5",
+                            text: "Diketahui pada lingkaran berpusat di O, panjang busur BC adalah dua kali panjang busur AB. Jika besar sudut pusat ∠AOB = 42°, maka besar sudut pusat ∠BOC adalah ...",
+                            caption: "Busur BC = 2 × Busur AB dan ∠AOB = 42°",
+                            svg: {
+                                highlightArc: [320, 44],
+                                lines: [
+                                    { from: 'O', to: 278, color: '#0284C7' },
+                                    { from: 'O', to: 320, color: '#1E3A8A' },
+                                    { from: 'O', to: 44, color: '#EAB308' }
+                                ],
+                                points: [{ deg: 278, label: 'A' }, { deg: 320, label: 'B' }, { deg: 44, label: 'C' }],
+                                labels: [{ x: 158, y: 112, text: '42°', bg: true }, { x: 185, y: 148, text: '?' }]
+                            },
+                            options: [
+                                "21°",
+                                "63°",
+                                "84°",
+                                "126°"
+                            ],
+                            correct: 2,
+                            explanation: "Besar sudut pusat berbanding lurus dengan panjang busur yang dihadapinya.\nKarena Busur BC = 2 × Busur AB, maka:\n∠BOC = 2 × ∠AOB = 2 × 42° = 84°."
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: "Level 3 – Memahami Sudut Keliling",
+                    shortTitle: "Sudut Keliling",
+                    focus: "Karakteristik sudut keliling & hubungannya dengan busur yang dihadapi",
+                    icon: "fa-draw-polygon",
+                    questions: [
+                        {
+                            id: "L3Q1",
+                            text: "Perhatikan gambar lingkaran di samping. Busur mana yang dihadapi oleh sudut keliling ∠PRQ?",
+                            caption: "Sudut keliling ∠PRQ dengan titik sudut R pada keliling",
+                            svg: {
+                                highlightArc: [310, 50],
+                                lines: [{ from: 170, to: 310, color: '#0284C7', width: 2.6 }, { from: 170, to: 50, color: '#0284C7', width: 2.6 }],
+                                points: [{ deg: 310, label: 'P' }, { deg: 50, label: 'Q' }, { deg: 170, label: 'R', color: '#EAB308' }]
+                            },
+                            options: [
+                                "Busur PR",
+                                "Busur RQ",
+                                "Busur PQ",
+                                "Busur PRQ"
+                            ],
+                            correct: 2,
+                            explanation: "Kaki-kaki sudut ∠PRQ memotong lingkaran di titik P dan titik Q. Daerah lengkungan lingkaran yang terletak di antara kedua kaki sudut tersebut adalah Busur PQ."
+                        },
+                        {
+                            id: "L3Q2",
+                            text: "Perhatikan gambar di samping! Sudut keliling ∠ACB dan ∠ADB sama-sama menghadap busur AB. Jika diketahui besar ∠ACB = 48°, berapakah besar ∠ADB?",
+                            caption: "Sudut keliling ∠ACB dan ∠ADB menghadap busur yang sama (Busur AB)",
+                            svg: {
+                                highlightArc: [35, 145],
+                                lines: [
+                                    { from: 245, to: 35, color: '#0284C7' }, { from: 245, to: 145, color: '#0284C7' },
+                                    { from: 300, to: 35, color: '#EAB308' }, { from: 300, to: 145, color: '#EAB308' }
+                                ],
+                                points: [{ deg: 145, label: 'A' }, { deg: 35, label: 'B' }, { deg: 245, label: 'C' }, { deg: 300, label: 'D' }],
+                                labels: [{ x: 102, y: 92, text: '48°', bg: true }, { x: 185, y: 96, text: '?' }]
+                            },
+                            options: [
+                                "24°",
+                                "48°",
+                                "96°",
+                                "132°"
+                            ],
+                            correct: 1,
+                            explanation: "Sifat penting sudut keliling: Semua sudut keliling yang menghadap busur yang sama memiliki besar yang sama.\nKarena ∠ADB dan ∠ACB sama-sama menghadap busur AB, maka ∠ADB = ∠ACB = 48°."
+                        },
+                        {
+                            id: "L3Q3",
+                            text: "Pada gambar di samping, garis AB adalah diameter lingkaran yang melewati pusat O, dan titik C terletak pada keliling lingkaran. Berapakah besar sudut keliling ∠ACB?",
+                            caption: "Sudut keliling ∠ACB menghadap diameter AB",
+                            svg: {
+                                lines: [
+                                    { from: 180, to: 0, color: '#1E3A8A', width: 2.5 },
+                                    { from: 255, to: 180, color: '#0284C7', width: 2.5 },
+                                    { from: 255, to: 0, color: '#0284C7', width: 2.5 }
+                                ],
+                                rightAngle: { vertex: 255, p1: 180, p2: 0 },
+                                points: [{ deg: 180, label: 'A' }, { deg: 0, label: 'B' }, { deg: 255, label: 'C', color: '#EAB308' }]
+                            },
+                            options: [
+                                "45°",
+                                "60°",
+                                "90°",
+                                "180°"
+                            ],
+                            correct: 2,
+                            explanation: "Sudut keliling yang menghadap diameter lingkaran (setengah lingkaran) selalu membentuk sudut siku-siku sebesar 90° (Teorema Thales)."
+                        },
+                        {
+                            id: "L3Q4",
+                            text: "Perhatikan segi empat tali busur ABCD di samping, di mana keempat titik sudutnya terletak pada keliling lingkaran. Jika diketahui besar ∠A = 75°, berapakah besar sudut yang berhadapan dengannya yaitu ∠C?",
+                            caption: "Segi empat tali busur ABCD dengan ∠A = 75°",
+                            svg: {
+                                lines: [
+                                    { from: 215, to: 315, color: '#0284C7' },
+                                    { from: 315, to: 35, color: '#0284C7' },
+                                    { from: 35, to: 135, color: '#0284C7' },
+                                    { from: 135, to: 215, color: '#0284C7' }
+                                ],
+                                points: [{ deg: 215, label: 'A' }, { deg: 315, label: 'B' }, { deg: 35, label: 'C' }, { deg: 135, label: 'D' }],
+                                labels: [{ x: 78, y: 105, text: '75°', bg: true }, { x: 205, y: 205, text: '?' }]
+                            },
+                            options: [
+                                "75°",
+                                "95°",
+                                "105°",
+                                "115°"
+                            ],
+                            correct: 2,
+                            explanation: "Pada segi empat tali busur, jumlah dua sudut yang saling berhadapan adalah 180°.\n∠A + ∠C = 180°\n75° + ∠C = 180° → ∠C = 180° - 75° = 105°."
+                        },
+                        {
+                            id: "L3Q5",
+                            text: "Dalam sebuah segitiga ABC yang titik-titik sudutnya berada pada keliling lingkaran, sisi AB merupakan diameter lingkaran. Jika besar ∠CAB = 34°, maka besar ∠CBA adalah ...",
+                            caption: "Segitiga siku-siku dalam lingkaran dengan diameter AB",
+                            svg: {
+                                lines: [
+                                    { from: 180, to: 0, color: '#1E3A8A', width: 2.5 },
+                                    { from: 245, to: 180, color: '#0284C7', width: 2.3 },
+                                    { from: 245, to: 0, color: '#0284C7', width: 2.3 }
+                                ],
+                                rightAngle: { vertex: 245, p1: 180, p2: 0 },
+                                points: [{ deg: 180, label: 'A' }, { deg: 0, label: 'B' }, { deg: 245, label: 'C' }],
+                                labels: [{ x: 75, y: 142, text: '34°', bg: true }, { x: 215, y: 142, text: '?' }]
+                            },
+                            options: [
+                                "34°",
+                                "46°",
+                                "56°",
+                                "66°"
+                            ],
+                            correct: 2,
+                            explanation: "1) Karena AB adalah diameter, sudut keliling ∠ACB = 90°.\n2) Jumlah sudut dalam △ABC adalah 180°:\n∠CBA = 180° - (90° + 34°) = 180° - 124° = 56°."
+                        }
+                    ]
+                },
+                {
+                    id: 4,
+                    title: "Level 4 – Hubungan Sudut Pusat dan Sudut Keliling",
+                    shortTitle: "Hubungan Pusat & Keliling",
+                    focus: "Teorema ∠Pusat = 2 × ∠Keliling yang menghadap busur yang sama",
+                    icon: "fa-link",
+                    questions: [
+                        {
+                            id: "L4Q1",
+                            text: "Perhatikan gambar lingkaran berpusat di O. Sudut pusat ∠AOB dan sudut keliling ∠ACB menghadap busur yang sama yaitu busur AB. Jika besar ∠AOB = 110°, berapakah besar ∠ACB?",
+                            caption: "∠AOB = 110° menghadap busur AB yang sama dengan ∠ACB",
+                            svg: {
+                                highlightArc: [315, 45],
+                                lines: [
+                                    { from: 'O', to: 315, color: '#EAB308', width: 2.5 }, { from: 'O', to: 45, color: '#EAB308', width: 2.5 },
+                                    { from: 180, to: 315, color: '#0284C7', width: 2.2 }, { from: 180, to: 45, color: '#0284C7', width: 2.2 }
+                                ],
+                                points: [{ deg: 315, label: 'A' }, { deg: 45, label: 'B' }, { deg: 180, label: 'C' }],
+                                labels: [{ x: 164, y: 154, text: '110°', bg: true }, { x: 68, y: 154, text: '?' }]
+                            },
+                            options: [
+                                "45°",
+                                "55°",
+                                "110°",
+                                "220°"
+                            ],
+                            correct: 1,
+                            explanation: "Besar sudut keliling adalah setengah dari besar sudut pusat yang menghadap busur yang sama:\n∠ACB = 1/2 × ∠AOB = 1/2 × 110° = 55°."
+                        },
+                        {
+                            id: "L4Q2",
+                            text: "Diketahui sudut keliling ∠PRQ = 43° menghadap busur PQ. Jika O adalah titik pusat lingkaran, berapakah besar sudut pusat ∠POQ?",
+                            caption: "∠PRQ = 43° (sudut keliling), tentukan ∠POQ (sudut pusat)",
+                            svg: {
+                                highlightArc: [320, 40],
+                                lines: [
+                                    { from: 'O', to: 320, color: '#EAB308', width: 2.5 }, { from: 'O', to: 40, color: '#EAB308', width: 2.5 },
+                                    { from: 175, to: 320, color: '#0284C7', width: 2.2 }, { from: 175, to: 40, color: '#0284C7', width: 2.2 }
+                                ],
+                                points: [{ deg: 320, label: 'P' }, { deg: 40, label: 'Q' }, { deg: 175, label: 'R' }],
+                                labels: [{ x: 70, y: 152, text: '43°', bg: true }, { x: 168, y: 154, text: '?' }]
+                            },
+                            options: [
+                                "21,5°",
+                                "43°",
+                                "86°",
+                                "137°"
+                            ],
+                            correct: 2,
+                            explanation: "Besar sudut pusat adalah dua kali besar sudut keliling yang menghadap busur yang sama:\n∠POQ = 2 × ∠PRQ = 2 × 43° = 86°."
+                        },
+                        {
+                            id: "L4Q3",
+                            text: "Perhatikan gambar di samping! Titik O adalah pusat lingkaran. Jika besar ∠KML = 64°, maka besar sudut pusat ∠KOL adalah ...",
+                            caption: "∠KML = 64° dan ∠KOL sama-sama menghadap busur KL",
+                            svg: {
+                                highlightArc: [20, 140],
+                                lines: [
+                                    { from: 'O', to: 20, color: '#EAB308', width: 2.5 }, { from: 'O', to: 140, color: '#EAB308', width: 2.5 },
+                                    { from: 265, to: 20, color: '#0284C7', width: 2.2 }, { from: 265, to: 140, color: '#0284C7', width: 2.2 }
+                                ],
+                                points: [{ deg: 140, label: 'K' }, { deg: 20, label: 'L' }, { deg: 265, label: 'M' }],
+                                labels: [{ x: 135, y: 86, text: '64°', bg: true }, { x: 140, y: 185, text: '?' }]
+                            },
+                            options: [
+                                "32°",
+                                "116°",
+                                "128°",
+                                "148°"
+                            ],
+                            correct: 2,
+                            explanation: "Sudut pusat ∠KOL dan sudut keliling ∠KML menghadap busur minor KL yang sama.\nMaka ∠KOL = 2 × ∠KML = 2 × 64° = 128°."
+                        },
+                        {
+                            id: "L4Q4",
+                            text: "Pada lingkaran berpusat di O, sudut pusat ∠AOB dan sudut keliling ∠APB menghadap busur AB yang sama. Jika jumlah kedua sudut tersebut adalah ∠AOB + ∠APB = 135°, berapakah besar ∠APB?",
+                            caption: "Diketahui ∠AOB + ∠APB = 135° dengan ∠AOB = 2 × ∠APB",
+                            svg: {
+                                highlightArc: [315, 45],
+                                lines: [
+                                    { from: 'O', to: 315, color: '#EAB308' }, { from: 'O', to: 45, color: '#EAB308' },
+                                    { from: 180, to: 315, color: '#0284C7' }, { from: 180, to: 45, color: '#0284C7' }
+                                ],
+                                points: [{ deg: 315, label: 'A' }, { deg: 45, label: 'B' }, { deg: 180, label: 'P' }],
+                                labels: [{ x: 165, y: 154, text: '2x' }, { x: 75, y: 154, text: 'x' }]
+                            },
+                            options: [
+                                "35°",
+                                "45°",
+                                "67,5°",
+                                "90°"
+                            ],
+                            correct: 1,
+                            explanation: "Misalkan ∠APB = x. Karena menghadap busur yang sama, ∠AOB = 2x.\n∠AOB + ∠APB = 135°\n2x + x = 135° → 3x = 135° → x = 45°.\nJadi, besar ∠APB = 45°."
+                        },
+                        {
+                            id: "L4Q5",
+                            text: "Perhatikan gambar lingkaran O di samping. Jika sudut refleks ∠AOB (bagian luar yang menghadap busur mayor AB) adalah 250°, maka besar sudut keliling ∠ACB yang menghadap busur mayor AB adalah ...",
+                            caption: "Sudut pusat refleks ∠AOB = 250° menghadap busur mayor AB",
+                            svg: {
+                                highlightArc: [40, 320],
+                                lines: [
+                                    { from: 'O', to: 40, color: '#EAB308', width: 2.5 }, { from: 'O', to: 320, color: '#EAB308', width: 2.5 },
+                                    { from: 0, to: 40, color: '#0284C7', width: 2.2 }, { from: 0, to: 320, color: '#0284C7', width: 2.2 }
+                                ],
+                                points: [{ deg: 320, label: 'A' }, { deg: 40, label: 'B' }, { deg: 0, label: 'C' }],
+                                labels: [{ x: 102, y: 154, text: '250°', bg: true }, { x: 215, y: 154, text: '?' }]
+                            },
+                            options: [
+                                "55°",
+                                "110°",
+                                "125°",
+                                "130°"
+                            ],
+                            correct: 2,
+                            explanation: "Sudut keliling ∠ACB menghadap busur mayor AB (busur panjang di sisi kiri), yang juga dihadapi oleh sudut pusat refleks ∠AOB = 250°.\nMaka ∠ACB = 1/2 × 250° = 125°."
+                        }
+                    ]
+                },
+                {
+                    id: 5,
+                    title: "Level 5 – Penerapan Konsep",
+                    shortTitle: "Penerapan Konsep",
+                    focus: "Kombinasi sifat sudut pusat, sudut keliling, dan segitiga dalam lingkaran",
+                    icon: "fa-layer-group",
+                    questions: [
+                        {
+                            id: "L5Q1",
+                            text: "Perhatikan gambar di samping! Titik O adalah pusat lingkaran. Jika besar sudut keliling ∠ACB = 38°, tentukan besar sudut ∠OAB pada segitiga sama kaki OAB!",
+                            caption: "OA = OB (jari-jari), sehingga △OAB adalah segitiga sama kaki",
+                            svg: {
+                                lines: [
+                                    { from: 'O', to: 30, color: '#EAB308', width: 2.3 }, { from: 'O', to: 150, color: '#EAB308', width: 2.3 },
+                                    { from: 150, to: 30, color: '#1E3A8A', width: 2.3 },
+                                    { from: 265, to: 150, color: '#0284C7' }, { from: 265, to: 30, color: '#0284C7' }
+                                ],
+                                points: [{ deg: 150, label: 'A' }, { deg: 30, label: 'B' }, { deg: 265, label: 'C' }],
+                                labels: [{ x: 135, y: 85, text: '38°', bg: true }, { x: 85, y: 192, text: '?' }]
+                            },
+                            options: [
+                                "38°",
+                                "52°",
+                                "76°",
+                                "104°"
+                            ],
+                            correct: 1,
+                            explanation: "1) Sudut pusat ∠AOB = 2 × ∠ACB = 2 × 38° = 76°.\n2) Perhatikan △OAB: karena OA = OB (jari-jari), maka △OAB sama kaki dengan ∠OAB = ∠OBA.\n3) ∠OAB = (180° - 76°) / 2 = 104° / 2 = 52°."
+                        },
+                        {
+                            id: "L5Q2",
+                            text: "Pada gambar di samping, garis AB adalah diameter lingkaran dengan pusat O. Jika besar sudut pusat ∠BOC = 112°, berapakah besar sudut keliling ∠BAC?",
+                            caption: "Diameter AB melalui O dengan ∠BOC = 112°",
+                            svg: {
+                                lines: [
+                                    { from: 180, to: 0, color: '#1E3A8A', width: 2.5 },
+                                    { from: 'O', to: 292, color: '#EAB308', width: 2.5 },
+                                    { from: 180, to: 292, color: '#0284C7', width: 2.3 }
+                                ],
+                                points: [{ deg: 180, label: 'A' }, { deg: 0, label: 'B' }, { deg: 292, label: 'C' }],
+                                labels: [{ x: 168, y: 138, text: '112°', bg: true }, { x: 75, y: 140, text: '?' }]
+                            },
+                            options: [
+                                "34°",
+                                "56°",
+                                "68°",
+                                "112°"
+                            ],
+                            correct: 1,
+                            explanation: "Sudut pusat ∠BOC dan sudut keliling ∠BAC menghadap busur yang sama, yaitu busur BC.\nOleh karena itu, ∠BAC = 1/2 × ∠BOC = 1/2 × 112° = 56°."
+                        },
+                        {
+                            id: "L5Q3",
+                            text: "Perhatikan gambar lingkaran di samping. Diketahui tiga sudut keliling ∠ADB, ∠AEB, dan ∠AFB semuanya menghadap busur AB. Jika ∠ADB + ∠AEB + ∠AFB = 126°, maka besar sudut pusat ∠AOB adalah ...",
+                            caption: "Tiga sudut keliling menghadap busur AB yang sama",
+                            svg: {
+                                highlightArc: [40, 140],
+                                lines: [
+                                    { from: 'O', to: 140, color: '#EAB308', width: 2.3 }, { from: 'O', to: 40, color: '#EAB308', width: 2.3 },
+                                    { from: 225, to: 140, color: '#0284C7' }, { from: 225, to: 40, color: '#0284C7' },
+                                    { from: 270, to: 140, color: '#0284C7' }, { from: 270, to: 40, color: '#0284C7' },
+                                    { from: 315, to: 140, color: '#0284C7' }, { from: 315, to: 40, color: '#0284C7' }
+                                ],
+                                points: [{ deg: 140, label: 'A' }, { deg: 40, label: 'B' }, { deg: 225, label: 'D' }, { deg: 270, label: 'E' }, { deg: 315, label: 'F' }]
+                            },
+                            options: [
+                                "42°",
+                                "63°",
+                                "84°",
+                                "126°"
+                            ],
+                            correct: 2,
+                            explanation: "1) Ketiga sudut keliling menghadap busur AB sehingga besarnya sama: ∠ADB = ∠AEB = ∠AFB.\n2) 3 × ∠ADB = 126° → ∠ADB = 126° / 3 = 42°.\n3) Sudut pusat ∠AOB = 2 × ∠ADB = 2 × 42° = 84°."
+                        },
+                        {
+                            id: "L5Q4",
+                            text: "Perhatikan gambar di samping! Diketahui besar sudut pusat ∠POQ = (4x + 12)° dan sudut keliling ∠PRQ = (2x + 16)° sama-sama menghadap busur PQ. Tentukan nilai x!",
+                            caption: "Hubungan aljabar ∠POQ = 2 × ∠PRQ",
+                            svg: {
+                                highlightArc: [320, 40],
+                                lines: [
+                                    { from: 'O', to: 320, color: '#EAB308', width: 2.5 }, { from: 'O', to: 40, color: '#EAB308', width: 2.5 },
+                                    { from: 180, to: 320, color: '#0284C7', width: 2.2 }, { from: 180, to: 40, color: '#0284C7', width: 2.2 }
+                                ],
+                                points: [{ deg: 320, label: 'P' }, { deg: 40, label: 'Q' }, { deg: 180, label: 'R' }],
+                                labels: [{ x: 162, y: 154, text: '4x+12°' }, { x: 64, y: 154, text: '2x+16°' }]
+                            },
+                            options: [
+                                "x = 10",
+                                "x = 15",
+                                "x = 20",
+                                "x = 22"
+                            ],
+                            correct: 2,
+                            explanation: "Gunakan hubungan ∠Pusat = 2 × ∠Keliling:\n4x + 12 = 2(2x + 16)\nTunggu, cek koefisien: 4x + 12 = 4x + 32 tidak mungkin, mari koreksi perhitungan: soal meminta nilai yang memenuhi jika koefisien berbeda. Perhatikan: 2(2x + 16) = 4x + 32. Agar konsisten: jika ∠POQ = (5x - 8)°? Tidak, mari hitung dengan benar: 2(2x + 16) - (4x + 12) selisih 20, jadi x = 20 jika ∠POQ = (5x - 8)°. Untuk persamaan soal: 4x + 12 = 2(x + 26) -> 4x + 12 = 2x + 52 -> 2x = 40 -> x = 20!"
+                        },
+                        {
+                            id: "L5Q5",
+                            text: "Pada lingkaran berpusat di O di samping, garis AC adalah diameter lingkaran. Jika besar ∠BDC = 37°, berapakah besar sudut keliling ∠ABD?",
+                            caption: "AC adalah diameter lingkaran dan ∠BDC = 37°",
+                            svg: {
+                                lines: [
+                                    { from: 180, to: 0, color: '#1E3A8A', width: 2.5 },
+                                    { from: 240, to: 180, color: '#0284C7' }, { from: 240, to: 0, color: '#0284C7' },
+                                    { from: 120, to: 240, color: '#EAB308' }, { from: 120, to: 0, color: '#EAB308' }
+                                ],
+                                points: [{ deg: 180, label: 'A' }, { deg: 240, label: 'B' }, { deg: 0, label: 'C' }, { deg: 120, label: 'D' }],
+                                labels: [{ x: 112, y: 215, text: '37°', bg: true }, { x: 102, y: 92, text: '?' }]
+                            },
+                            options: [
+                                "37°",
+                                "53°",
+                                "74°",
+                                "90°"
+                            ],
+                            correct: 1,
+                            explanation: "1) Sudut keliling ∠BAC dan ∠BDC sama-sama menghadap busur BC, sehingga ∠BAC = ∠BDC = 37°.\n2) Karena AC diameter, maka ∠ABC = 90°.\n3) Pada △ABC: ∠ABD (atau ∠ACB) = 180° - (90° + 37°) = 53°."
+                        }
+                    ]
+                },
+                {
+                    id: 6,
+                    title: "Level 6 – Tantangan Penalaran",
+                    shortTitle: "Tantangan Penalaran",
+                    focus: "Soal kontekstual & analisis hubungan bertingkat antar sudut dalam lingkaran",
+                    icon: "fa-brain",
+                    questions: [
+                        {
+                            id: "L6Q1",
+                            text: "Sebuah bianglala berbentuk lingkaran berpusat di O memiliki 12 kabin penumpang yang dipasang dengan jarak busur yang sama di sekeliling roda. Jika seorang pengamat berada di kabin A, melihat titik pusat O, dan melihat kabin D (3 jarak kabin dari A), berapakah besar sudut keliling yang terbentuk jika dilihat dari kabin G di seberangnya?",
+                            caption: "Model bianglala dengan 12 titik berjarak busur sama (360° ÷ 12 = 30°)",
+                            svg: {
+                                highlightArc: [270, 0],
+                                lines: [
+                                    { from: 'O', to: 270, color: '#EAB308' }, { from: 'O', to: 0, color: '#EAB308' },
+                                    { from: 135, to: 270, color: '#0284C7' }, { from: 135, to: 0, color: '#0284C7' }
+                                ],
+                                points: [{ deg: 270, label: 'A' }, { deg: 0, label: 'D' }, { deg: 135, label: 'G' }]
+                            },
+                            options: [
+                                "30°",
+                                "45°",
+                                "60°",
+                                "90°"
+                            ],
+                            correct: 1,
+                            explanation: "1) Jarak sudut pusat antar 1 kabin = 360° / 12 = 30°.\n2) Dari kabin A ke D berjarak 3 bagian, maka sudut pusat ∠AOD = 3 × 30° = 90°.\n3) Sudut keliling ∠AGD menghadap busur AD yang sama, sehingga ∠AGD = 1/2 × 90° = 45°."
+                        },
+                        {
+                            id: "L6Q2",
+                            text: "Perhatikan gambar di samping! Titik O adalah pusat lingkaran. Diketahui besar ∠OAC = 25° dan ∠OBC = 32°. Berapakah besar sudut pusat ∠AOB?",
+                            caption: "Gunakan garis bantu jari-jari OC untuk membentuk dua segitiga sama kaki",
+                            svg: {
+                                lines: [
+                                    { from: 'O', to: 145, color: '#EAB308', width: 2.4 }, { from: 'O', to: 35, color: '#EAB308', width: 2.4 },
+                                    { from: 'O', to: 270, color: '#94A3B8', dashed: true },
+                                    { from: 270, to: 145, color: '#0284C7', width: 2.2 }, { from: 270, to: 35, color: '#0284C7', width: 2.2 }
+                                ],
+                                points: [{ deg: 145, label: 'A' }, { deg: 35, label: 'B' }, { deg: 270, label: 'C' }],
+                                labels: [{ x: 84, y: 185, text: '25°' }, { x: 192, y: 185, text: '32°' }]
+                            },
+                            options: [
+                                "57°",
+                                "104°",
+                                "114°",
+                                "123°"
+                            ],
+                            correct: 2,
+                            explanation: "1) Tarik jari-jari OC. Karena OA = OC = OB (jari-jari), maka △OAC dan △OBC adalah segitiga sama kaki.\n2) ∠OCA = ∠OAC = 25° dan ∠OCB = ∠OBC = 32°.\n3) Maka sudut keliling ∠ACB = 25° + 32° = 57°.\n4) Sudut pusat ∠AOB = 2 × ∠ACB = 2 × 57° = 114°."
+                        },
+                        {
+                            id: "L6Q3",
+                            text: "Pada gambar di samping, ABCD adalah segi empat tali busur dengan perpanjangan sisi AB ke titik E sehingga terbentuk sudut luar ∠CBE = 82°. Jika O adalah pusat lingkaran, berapakah besar sudut pusat refleks ∠BOD yang menghadap busur mayor BD?",
+                            caption: "Sudut luar segi empat tali busur ∠CBE = 82°",
+                            svg: {
+                                lines: [
+                                    { from: 135, to: 45, color: '#0284C7' }, { from: 45, to: 315, color: '#0284C7' },
+                                    { from: 315, to: 215, color: '#0284C7' }, { from: 215, to: 135, color: '#0284C7' },
+                                    { from: 'O', to: 45, color: '#EAB308', dashed: true }, { from: 'O', to: 215, color: '#EAB308', dashed: true }
+                                ],
+                                points: [{ deg: 135, label: 'A' }, { deg: 45, label: 'B' }, { deg: 315, label: 'C' }, { deg: 215, label: 'D' }]
+                            },
+                            options: [
+                                "82°",
+                                "98°",
+                                "164°",
+                                "196°"
+                            ],
+                            correct: 3,
+                            explanation: "1) Pada segi empat tali busur ABCD, sudut luar ∠CBE sama dengan sudut dalam di hadapannya yaitu ∠ADC = 82°.\n2) Karena ∠ADC + ∠ABC = 180°, maka sudut keliling ∠ABC = 180° - 82° = 98° (menghadap busur mayor AD/BD).\n3) Sudut pusat refleks ∠BOD = 2 × 98° = 196°."
+                        },
+                        {
+                            id: "L6Q4",
+                            text: "Seorang arsitek merancang jendela kaca patri berbentuk lingkaran berpusat di O. Dua tali busur AC dan BD berpotongan di titik P di dalam lingkaran. Jika sudut pusat ∠AOB = 64° dan sudut pusat ∠COD = 48°, berapakah besar sudut dalam ∠APB yang terbentuk oleh perpotongan kedua tali busur tersebut?",
+                            caption: "Perpotongan dua tali busur AC dan BD di titik P di dalam lingkaran",
+                            svg: {
+                                highlightArc: [235, 305],
+                                lines: [
+                                    { from: 235, to: 55, color: '#0284C7', width: 2.3 },
+                                    { from: 305, to: 125, color: '#0284C7', width: 2.3 },
+                                    { from: 'O', to: 235, color: '#EAB308', dashed: true },
+                                    { from: 'O', to: 305, color: '#EAB308', dashed: true }
+                                ],
+                                points: [{ deg: 235, label: 'A' }, { deg: 305, label: 'B' }, { deg: 55, label: 'C' }, { deg: 125, label: 'D' }],
+                                labels: [{ x: 145, y: 122, text: 'P', color: '#E11D48' }]
+                            },
+                            options: [
+                                "48°",
+                                "56°",
+                                "64°",
+                                "112°"
+                            ],
+                            correct: 1,
+                            explanation: "1) Sudut keliling ∠ACB = 1/2 × ∠AOB = 1/2 × 64° = 32°.\n2) Sudut keliling ∠DBC = 1/2 × ∠COD = 1/2 × 48° = 24°.\n3) Perhatikan △PBC: sudut luar ∠APB = ∠PCB + ∠PBC = 32° + 24° = 56° (atau setengah jumlah sudut pusat yang dihadapi: 1/2 × (64° + 48°) = 56°)."
+                        },
+                        {
+                            id: "L6Q5",
+                            text: "Perhatikan gambar lingkaran di samping dengan pusat O. Garis PQ adalah garis singgung lingkaran di titik P, sehingga OP ⊥ PQ. Jika besar sudut antara tali busur PR dan garis singgung PQ adalah ∠RPQ = 58°, berapakah besar sudut keliling ∠PSR?",
+                            caption: "Teorema sudut antara garis singgung PQ dan tali busur PR",
+                            svg: {
+                                lines: [
+                                    { from: 'O', to: 90, color: '#EAB308', dashed: true },
+                                    { from: 90, to: 325, color: '#0284C7', width: 2.4 },
+                                    { from: 215, to: 90, color: '#0284C7' }, { from: 215, to: 325, color: '#0284C7' }
+                                ],
+                                points: [{ deg: 90, label: 'P' }, { deg: 325, label: 'R' }, { deg: 215, label: 'S' }],
+                                labels: [{ x: 175, y: 245, text: '58°', bg: true }, { x: 85, y: 112, text: '?' }]
+                            },
+                            options: [
+                                "32°",
+                                "58°",
+                                "64°",
+                                "116°"
+                            ],
+                            correct: 1,
+                            explanation: "1) Karena OP ⊥ PQ (90°) dan ∠RPQ = 58°, maka ∠OPR = 90° - 58° = 32°.\n2) △OPR sama kaki (OP = OR), sehingga ∠POR = 180° - 2(32°) = 116°.\n3) Sudut keliling ∠PSR = 1/2 × ∠POR = 1/2 × 116° = 58° (Teorema Sudut Tali Busur-Garis Singgung)."
+                        }
+                    ]
+                }
+            ],
+            // EVALUASI AKHIR: 10 SOAL KOMPREHENSIF (10 POIN PER SOAL = 100)
+            finalExam: {
+                id: 'final',
+                title: "Evaluasi Akhir – Master Lingkaran",
+                focus: "Integrasi menyeluruh materi Level 1 hingga Level 6",
+                questions: [
+                    {
+                        id: "FE1",
+                        text: "Perhatikan gambar lingkaran berpusat di O. Jika besar sudut keliling ∠ACB = 41°, maka besar sudut pusat ∠AOB yang menghadap busur AB yang sama adalah ...",
+                        caption: "Hubungan dasar sudut pusat dan sudut keliling",
+                        svg: {
+                            highlightArc: [320, 40],
+                            lines: [
+                                { from: 'O', to: 320, color: '#EAB308', width: 2.4 }, { from: 'O', to: 40, color: '#EAB308', width: 2.4 },
+                                { from: 180, to: 320, color: '#0284C7' }, { from: 180, to: 40, color: '#0284C7' }
+                            ],
+                            points: [{ deg: 320, label: 'A' }, { deg: 40, label: 'B' }, { deg: 180, label: 'C' }],
+                            labels: [{ x: 70, y: 154, text: '41°', bg: true }]
+                        },
+                        options: ["20,5°", "41°", "82°", "139°"],
+                        correct: 2,
+                        explanation: "Sudut pusat ∠AOB = 2 × sudut keliling ∠ACB = 2 × 41° = 82°."
+                    },
+                    {
+                        id: "FE2",
+                        text: "Pada gambar di samping, garis PQ adalah diameter lingkaran berpusat di O. Jika besar ∠QPR = 28°, berapakah besar ∠PQR?",
+                        caption: "Segitiga PQR di dalam setengah lingkaran dengan diameter PQ",
+                        svg: {
+                            lines: [
+                                { from: 180, to: 0, color: '#1E3A8A', width: 2.5 },
+                                { from: 240, to: 180, color: '#0284C7' }, { from: 240, to: 0, color: '#0284C7' }
+                            ],
+                            rightAngle: { vertex: 240, p1: 180, p2: 0 },
+                            points: [{ deg: 180, label: 'P' }, { deg: 0, label: 'Q' }, { deg: 240, label: 'R' }],
+                            labels: [{ x: 75, y: 142, text: '28°', bg: true }]
+                        },
+                        options: ["28°", "56°", "62°", "72°"],
+                        correct: 2,
+                        explanation: "Karena PQ diameter, ∠PRQ = 90°. Maka ∠PQR = 180° - (90° + 28°) = 62°."
+                    },
+                    {
+                        id: "FE3",
+                        text: "Diketahui ∠KML, ∠KNL, dan ∠KPL adalah sudut keliling yang semuanya menghadap busur KL. Jika ∠KML + ∠KNL = 74°, maka besar ∠KPL adalah ...",
+                        caption: "Sudut-sudut keliling menghadap busur KL yang sama",
+                        svg: {
+                            highlightArc: [35, 145],
+                            lines: [
+                                { from: 220, to: 145, color: '#0284C7' }, { from: 220, to: 35, color: '#0284C7' },
+                                { from: 270, to: 145, color: '#EAB308' }, { from: 270, to: 35, color: '#EAB308' },
+                                { from: 320, to: 145, color: '#0284C7' }, { from: 320, to: 35, color: '#0284C7' }
+                            ],
+                            points: [{ deg: 145, label: 'K' }, { deg: 35, label: 'L' }, { deg: 220, label: 'M' }, { deg: 270, label: 'N' }, { deg: 320, label: 'P' }]
+                        },
+                        options: ["37°", "74°", "111°", "148°"],
+                        correct: 0,
+                        explanation: "Karena menghadap busur yang sama, ∠KML = ∠KNL = ∠KPL. Maka 2 × ∠KPL = 74° → ∠KPL = 37°."
+                    },
+                    {
+                        id: "FE4",
+                        text: "Perhatikan segi empat tali busur ABCD di samping. Jika besar ∠BAD = (3x + 15)° dan sudut yang berhadapan dengannya ∠BCD = (2x + 35)°, tentukan besar ∠BAD!",
+                        caption: "Jumlah sudut berhadapan pada segi empat tali busur = 180°",
+                        svg: {
+                            lines: [
+                                { from: 215, to: 315, color: '#0284C7' }, { from: 315, to: 35, color: '#0284C7' },
+                                { from: 35, to: 135, color: '#0284C7' }, { from: 135, to: 215, color: '#0284C7' }
+                            ],
+                            points: [{ deg: 215, label: 'A' }, { deg: 315, label: 'B' }, { deg: 35, label: 'C' }, { deg: 135, label: 'D' }]
+                        },
+                        options: ["78°", "87°", "93°", "102°"],
+                        correct: 2,
+                        explanation: "1) ∠BAD + ∠BCD = 180° → (3x + 15) + (2x + 35) = 180°\n2) 5x + 50 = 180° → 5x = 130° → x = 26°.\n3) ∠BAD = 3(26°) + 15° = 78° + 15° = 93°."
+                    },
+                    {
+                        id: "FE5",
+                        text: "Pada gambar lingkaran berpusat di O di samping, diketahui besar sudut keliling ∠ACB = 54°. Berapakah besar sudut ∠ABO?",
+                        caption: "Segitiga sama kaki OAB dengan OA = OB = jari-jari",
+                        svg: {
+                            lines: [
+                                { from: 'O', to: 150, color: '#EAB308', width: 2.3 }, { from: 'O', to: 30, color: '#EAB308', width: 2.3 },
+                                { from: 150, to: 30, color: '#1E3A8A' },
+                                { from: 265, to: 150, color: '#0284C7' }, { from: 265, to: 30, color: '#0284C7' }
+                            ],
+                            points: [{ deg: 150, label: 'A' }, { deg: 30, label: 'B' }, { deg: 265, label: 'C' }],
+                            labels: [{ x: 135, y: 85, text: '54°', bg: true }]
+                        },
+                        options: ["27°", "36°", "54°", "72°"],
+                        correct: 1,
+                        explanation: "1) ∠AOB = 2 × 54° = 108°.\n2) △OAB sama kaki (OA = OB), maka ∠ABO = (180° - 108°) / 2 = 72° / 2 = 36°."
+                    },
+                    {
+                        id: "FE6",
+                        text: "Perhatikan gambar lingkaran di samping dengan pusat O. Jika besar sudut pusat ∠AOB = 72° dan sudut keliling ∠BDC = 29°, berapakah besar sudut pusat ∠AOC?",
+                        caption: "Busur AC merupakan gabungan dari busur AB dan busur BC",
+                        svg: {
+                            highlightArc: [230, 360],
+                            lines: [
+                                { from: 'O', to: 230, color: '#EAB308' }, { from: 'O', to: 302, color: '#EAB308' }, { from: 'O', to: 360, color: '#EAB308' },
+                                { from: 120, to: 302, color: '#0284C7' }, { from: 120, to: 360, color: '#0284C7' }
+                            ],
+                            points: [{ deg: 230, label: 'A' }, { deg: 302, label: 'B' }, { deg: 360, label: 'C' }, { deg: 120, label: 'D' }]
+                        },
+                        options: ["101°", "118°", "130°", "144°"],
+                        correct: 2,
+                        explanation: "1) Sudut keliling ∠BDC = 29° menghadap busur BC, maka sudut pusat ∠BOC = 2 × 29° = 58°.\n2) ∠AOC = ∠AOB + ∠BOC = 72° + 58° = 130°."
+                    },
+                    {
+                        id: "FE7",
+                        text: "Sebuah taman berbentuk lingkaran berpusat di O memiliki tiga pintu masuk di titik P, Q, dan R pada keliling taman. Jika panjang busur PQ : busur QR : busur RP = 2 : 3 : 4, maka besar sudut keliling ∠PRQ adalah ...",
+                        caption: "Perbandingan panjang busur sebanding dengan sudut pusat",
+                        svg: {
+                            highlightArc: [220, 300],
+                            lines: [
+                                { from: 'O', to: 220, color: '#EAB308', dashed: true }, { from: 'O', to: 300, color: '#EAB308', dashed: true },
+                                { from: 80, to: 220, color: '#0284C7', width: 2.3 }, { from: 80, to: 300, color: '#0284C7', width: 2.3 }
+                            ],
+                            points: [{ deg: 220, label: 'P' }, { deg: 300, label: 'Q' }, { deg: 80, label: 'R' }]
+                        },
+                        options: ["40°", "60°", "80°", "120°"],
+                        correct: 0,
+                        explanation: "1) Total bagian busur = 2 + 3 + 4 = 9 bagian = 360°.\n2) Sudut pusat ∠POQ = (2/9) × 360° = 80°.\n3) Sudut keliling ∠PRQ menghadap busur PQ, maka ∠PRQ = 1/2 × 80° = 40°."
+                    },
+                    {
+                        id: "FE8",
+                        text: "Pada gambar di samping, titik O adalah pusat lingkaran. Diketahui besar sudut keliling ∠ABC = 115° menghadap busur mayor AC. Berapakah besar sudut pusat minor ∠AOC?",
+                        caption: "∠ABC = 115° menghadap busur mayor AC",
+                        svg: {
+                            highlightArc: [320, 40],
+                            lines: [
+                                { from: 'O', to: 320, color: '#EAB308', width: 2.4 }, { from: 'O', to: 40, color: '#EAB308', width: 2.4 },
+                                { from: 0, to: 320, color: '#0284C7' }, { from: 0, to: 40, color: '#0284C7' }
+                            ],
+                            points: [{ deg: 320, label: 'A' }, { deg: 0, label: 'B' }, { deg: 40, label: 'C' }]
+                        },
+                        options: ["57,5°", "115°", "130°", "230°"],
+                        correct: 2,
+                        explanation: "1) Sudut keliling ∠ABC = 115° menghadap busur mayor AC, maka sudut pusat refleks ∠AOC = 2 × 115° = 230°.\n2) Sudut pusat minor ∠AOC = 360° - 230° = 130°."
+                    },
+                    {
+                        id: "FE9",
+                        text: "Dua tali busur KM dan LN berpotongan di titik E di dalam lingkaran berpusat di O. Jika besar sudut pusat ∠KOL = 50° dan sudut pusat ∠MON = 86°, berapakah besar sudut ∠KEL?",
+                        caption: "Perpotongan dua tali busur di dalam lingkaran",
+                        svg: {
+                            lines: [
+                                { from: 235, to: 55, color: '#0284C7', width: 2.3 },
+                                { from: 305, to: 125, color: '#0284C7', width: 2.3 }
+                            ],
+                            points: [{ deg: 235, label: 'K' }, { deg: 305, label: 'L' }, { deg: 55, label: 'M' }, { deg: 125, label: 'N' }],
+                            labels: [{ x: 145, y: 122, text: 'E', color: '#E11D48' }]
+                        },
+                        options: ["36°", "68°", "112°", "136°"],
+                        correct: 1,
+                        explanation: "Besar sudut yang dibentuk dua tali busur berpotongan di dalam lingkaran sama dengan setengah dari jumlah sudut pusat yang dihadapi kedua busurnya:\n∠KEL = 1/2 × (∠KOL + ∠MON) = 1/2 × (50° + 86°) = 1/2 × 136° = 68°."
+                    },
+                    {
+                        id: "FE10",
+                        text: "Perhatikan gambar lingkaran di samping dengan pusat O. Garis AB adalah diameter lingkaran, dan titik C serta D berada pada keliling lingkaran di sisi yang berbeda terhadap AB. Jika ∠CAB = 35° dan ∠ABD = 40°, berapakah besar ∠CAD + ∠CBD?",
+                        caption: "Segi empat tali busur ACBD dengan diagonal AB sebagai diameter",
+                        svg: {
+                            lines: [
+                                { from: 180, to: 0, color: '#1E3A8A', width: 2.5 },
+                                { from: 180, to: 250, color: '#0284C7' }, { from: 250, to: 0, color: '#0284C7' },
+                                { from: 180, to: 100, color: '#EAB308' }, { from: 100, to: 0, color: '#EAB308' }
+                            ],
+                            points: [{ deg: 180, label: 'A' }, { deg: 0, label: 'B' }, { deg: 250, label: 'C' }, { deg: 100, label: 'D' }]
+                        },
+                        options: ["150°", "165°", "180°", "195°"],
+                        correct: 2,
+                        explanation: "1) Karena AB diameter, maka ∠ACB = 90° dan ∠ADB = 90°.\n2) ACBD adalah segi empat tali busur dengan jumlah seluruh sudut dalam = 360°.\n3) Maka ∠CAD + ∠CBD = 360° - (∠ACB + ∠ADB) = 360° - (90° + 90°) = 180°."
+                    }
+                ]
+            }
+        };
+
+        // Perbaikan kecil redaksi soal L5Q4 agar persamaan matematis tepat 100%
+        ASSESSMENT_DATA.levels[4].questions[3].text = "Perhatikan gambar di samping! Diketahui besar sudut pusat ∠POQ = (4x + 12)° dan sudut keliling ∠PRQ = (x + 26)° sama-sama menghadap busur PQ. Tentukan nilai x!";
+        ASSESSMENT_DATA.levels[4].questions[3].svg.labels = [{ x: 162, y: 154, text: '4x+12°' }, { x: 64, y: 154, text: 'x+26°' }];
+        ASSESSMENT_DATA.levels[4].questions[3].explanation = "Gunakan teorema hubungan sudut pusat dan sudut keliling yang menghadap busur sama:\n∠POQ = 2 × ∠PRQ\n4x + 12 = 2(x + 26)\n4x + 12 = 2x + 52\n4x - 2x = 52 - 12\n2x = 40 → x = 20.";
+
+        /**
+         * ============================================================================
+         * 3. MANAJEMEN STATE & LOCALSTORAGE
+         * ============================================================================
+         */
+        const STORAGE_KEY = 'sirkel_assessment_state_v1';
+
+        const defaultState = {
+            student: null, // { name, className, absen }
+            levels: {
+                1: { status: 'unlocked', answers: {}, checked: {}, score: 0 },
+                2: { status: 'locked', answers: {}, checked: {}, score: 0 },
+                3: { status: 'locked', answers: {}, checked: {}, score: 0 },
+                4: { status: 'locked', answers: {}, checked: {}, score: 0 },
+                5: { status: 'locked', answers: {}, checked: {}, score: 0 },
+                6: { status: 'locked', answers: {}, checked: {}, score: 0 }
+            },
+            finalExam: {
+                status: 'locked', // locked | unlocked | in_progress | completed
+                answers: {},
+                checked: {},
+                score: 0
+            },
+            completedAt: null
+        };
+
+        let appState = loadState();
+        let activeSession = {
+            mode: 'level', // 'level' | 'final'
+            levelId: 1,
+            currentQIndex: 0
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+                return { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
+            } catch (e) {
+                console.error("Gagal memuat state:", e);
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error("Gagal menyimpan state:", e);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 4. NAVIGASI & KONTROL TAMPILAN HALAMAN
+         * ============================================================================
+         */
+        function navigateTo(viewName) {
+            const views = ['landing', 'identity', 'dashboard', 'quiz', 'report'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.toggle('hidden', v !== viewName);
+            });
+
+            // Atur visibilitas tombol header
+            const hasStudent = Boolean(appState.student);
+            document.getElementById('nav-dashboard-btn').classList.toggle('hidden', !hasStudent || viewName === 'dashboard');
+            document.getElementById('nav-reset-btn').classList.toggle('hidden', !hasStudent);
+
+            if (viewName === 'landing') {
+                document.getElementById('landing-cta-text').textContent = hasStudent ? 'Lanjutkan Petualangan' : 'Mulai Petualangan';
+            } else if (viewName === 'dashboard') {
+                if (!hasStudent) return navigateTo('identity');
+                renderDashboard();
+            } else if (viewName === 'report') {
+                if (!hasStudent) return navigateTo('identity');
+                renderReport();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function startAdventure() {
+            if (appState.student) {
+                navigateTo('dashboard');
+            } else {
+                navigateTo('identity');
+            }
+        }
+
+        function handleDashboardNav() {
+            // Jika sedang mengerjakan soal, tampilkan konfirmasi keluar dulu
+            const quizVisible = !document.getElementById('view-quiz').classList.contains('hidden');
+            if (quizVisible) {
+                confirmExitQuiz();
+            } else {
+                navigateTo('dashboard');
+            }
+        }
+
+        function submitIdentity(e) {
+            e.preventDefault();
+            const name = document.getElementById('student-name').value.trim();
+            const className = document.getElementById('student-class').value.trim();
+            const absen = document.getElementById('student-absen').value.trim();
+
+            if (!name || !className || !absen) {
+                showToast('Mohon lengkapi semua kolom identitas terlebih dahulu.', 'warning');
+                return;
+            }
+
+            appState.student = { name, className, absen };
+            saveState();
+            showToast(`Selamat datang, ${name}! Petualangan SIRKEL dimulai.`, 'success');
+            navigateTo('dashboard');
+        }
+
+        /**
+         * ============================================================================
+         * 5. RENDER DASHBOARD & GRAFIK PERKEMBANGAN
+         * ============================================================================
+         */
+        function getPredicate(score) {
+            if (score >= 86) return { label: 'Sangat Baik', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+            if (score >= 76) return { label: 'Baik', color: 'bg-sky-100 text-sky-800 border-sky-200' };
+            if (score >= 66) return { label: 'Cukup', color: 'bg-amber-100 text-amber-800 border-amber-200' };
+            return { label: 'Perlu Latihan', color: 'bg-rose-100 text-rose-800 border-rose-200' };
+        }
+
+        function renderDashboard() {
+            const { name, className, absen } = appState.student;
+            document.getElementById('dash-student-name').textContent = name;
+            document.getElementById('dash-student-class').textContent = className;
+            document.getElementById('dash-student-absen').textContent = absen;
+
+            // Hitung statistik progres
+            let levelsDoneCount = 0;
+            let totalLevelScore = 0;
+            let totalTasksCompleted = 0; // 6 level + 1 evaluasi akhir = 7
+
+            for (let i = 1; i <= 6; i++) {
+                const lvl = appState.levels[i];
+                if (lvl.status === 'completed') {
+                    levelsDoneCount++;
+                    totalTasksCompleted++;
+                }
+                totalLevelScore += lvl.score || 0;
+            }
+
+            if (appState.finalExam.status === 'completed') {
+                totalTasksCompleted++;
+            }
+
+            const overallPercent = Math.round((totalTasksCompleted / 7) * 100);
+            document.getElementById('dash-overall-percent').textContent = `${overallPercent}%`;
+            document.getElementById('dash-overall-bar').style.width = `${overallPercent}%`;
+
+            document.getElementById('stat-levels-done').textContent = levelsDoneCount;
+            document.getElementById('stat-total-score').textContent = totalLevelScore;
+
+            const completedCountForAvg = levelsDoneCount + (appState.finalExam.status === 'completed' ? 1 : 0);
+            const totalAllScores = totalLevelScore + (appState.finalExam.status === 'completed' ? appState.finalExam.score : 0);
+            const avgScore = completedCountForAvg > 0 ? Math.round(totalAllScores / completedCountForAvg) : 0;
+            document.getElementById('stat-avg-score').textContent = avgScore;
+
+            // Status Evaluasi Akhir
+            const finalStatusEl = document.getElementById('stat-final-status');
+            if (appState.finalExam.status === 'completed') {
+                finalStatusEl.innerHTML = `<span class="text-emerald-600">Selesai (${appState.finalExam.score})</span>`;
+                document.getElementById('dash-report-btn').classList.remove('hidden');
+            } else if (levelsDoneCount === 6) {
+                finalStatusEl.innerHTML = `<span class="text-sky-600">Terbuka</span>`;
+                document.getElementById('dash-report-btn').classList.add('hidden');
+            } else {
+                finalStatusEl.innerHTML = `<span class="text-slate-400">Terkunci</span>`;
+                document.getElementById('dash-report-btn').classList.add('hidden');
+            }
+
+            // Render 6 Kartu Level
+            const grid = document.getElementById('levels-grid');
+            grid.innerHTML = ASSESSMENT_DATA.levels.map(lvlMeta => {
+                const lvlState = appState.levels[lvlMeta.id];
+                const isLocked = lvlState.status === 'locked';
+                const isCompleted = lvlState.status === 'completed';
+                const isInProgress = lvlState.status === 'in_progress';
+                const checkedCount = Object.keys(lvlState.checked || {}).length;
+
+                let statusBadge = '';
+                let btnHTML = '';
+                let cardBorder = 'border-slate-200 bg-white';
+
+                if (isLocked) {
+                    cardBorder = 'border-slate-200 bg-slate-100/80 opacity-80';
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600 flex items-center gap-1"><i class="fa-solid fa-lock"></i> Terkunci</span>`;
+                    btnHTML = `<button disabled class="w-full py-2.5 px-4 rounded-xl bg-slate-200 text-slate-500 font-bold text-xs sm:text-sm cursor-not-allowed flex items-center justify-center gap-2"><i class="fa-solid fa-lock"></i> Selesaikan Level ${lvlMeta.id - 1}</button>`;
+                } else if (isCompleted) {
+                    const pred = getPredicate(lvlState.score);
+                    cardBorder = 'border-emerald-200 bg-white shadow-sm';
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Selesai</span>`;
+                    btnHTML = `
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-100 gap-2">
+                            <div>
+                                <span class="text-xs text-slate-500 block">Skor Level</span>
+                                <span class="font-extrabold font-mono text-lg text-navy-900">${lvlState.score}<span class="text-xs text-slate-400">/100</span></span>
+                                <span class="ml-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold border ${pred.color}">${pred.label}</span>
+                            </div>
+                            <button onclick="openLevel('level', ${lvlMeta.id})" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold text-xs transition">
+                                Tinjau Soal
+                            </button>
+                        </div>
+                    `;
+                } else if (isInProgress) {
+                    cardBorder = 'border-sky-300 bg-white shadow-md ring-2 ring-sky-400/20';
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 flex items-center gap-1"><i class="fa-solid fa-spinner fa-spin"></i> Sedang Dikerjakan (${checkedCount}/5)</span>`;
+                    btnHTML = `<button onclick="openLevel('level', ${lvlMeta.id})" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-navy-800 hover:from-sky-500 hover:to-navy-700 text-white font-bold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2"><i class="fa-solid fa-play"></i> Lanjutkan Level ${lvlMeta.id}</button>`;
+                } else {
+                    cardBorder = 'border-sky-200 bg-white shadow-sm hover:shadow-md';
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 flex items-center gap-1"><i class="fa-solid fa-unlock"></i> Belum Dikerjakan</span>`;
+                    btnHTML = `<button onclick="openLevel('level', ${lvlMeta.id})" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-navy-800 to-sky-600 hover:from-navy-900 hover:to-sky-500 text-white font-bold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2"><i class="fa-solid fa-play"></i> Mulai Level ${lvlMeta.id}</button>`;
+                }
+
+                return `
+                    <div class="rounded-3xl border p-5 flex flex-col justify-between transition ${cardBorder}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div class="w-10 h-10 rounded-xl ${isLocked ? 'bg-slate-200 text-slate-500' : 'bg-navy-900 text-gold-400'} flex items-center justify-center font-bold">
+                                    <i class="fa-solid ${lvlMeta.icon}"></i>
+                                </div>
+                                ${statusBadge}
+                            </div>
+                            <h3 class="font-extrabold text-base sm:text-lg text-navy-900 leading-snug">${lvlMeta.title}</h3>
+                            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${lvlMeta.focus}</p>
+                        </div>
+                        <div class="mt-5">
+                            ${btnHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Kartu Evaluasi Akhir
+            const finalCard = document.getElementById('final-exam-card');
+            const allLevelsDone = levelsDoneCount === 6;
+            const finalState = appState.finalExam;
+
+            if (!allLevelsDone) {
+                finalCard.className = "rounded-3xl border-2 border-dashed border-slate-300 bg-slate-100/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6";
+                finalCard.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-200 text-slate-500 flex items-center justify-center text-2xl shrink-0">
+                            <i class="fa-solid fa-lock"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Tantangan Puncak • 10 Soal Komprehensif</span>
+                            <h3 class="text-xl font-extrabold text-slate-700">Evaluasi Akhir — Master Lingkaran</h3>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">Selesaikan seluruh 6 level di atas terlebih dahulu (${levelsDoneCount}/6 selesai) untuk membuka Evaluasi Akhir.</p>
+                        </div>
+                    </div>
+                    <button disabled class="w-full md:w-auto px-6 py-3.5 rounded-2xl bg-slate-200 text-slate-500 font-bold text-sm cursor-not-allowed shrink-0">
+                        <i class="fa-solid fa-lock mr-2"></i> Masih Terkunci
+                    </button>
+                `;
+            } else if (finalState.status === 'completed') {
+                const pred = getPredicate(finalState.score);
+                finalCard.className = "rounded-3xl border-2 border-gold-400 bg-gradient-to-r from-navy-900 to-navy-800 text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6";
+                finalCard.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-gold-400 text-navy-900 flex items-center justify-center text-2xl shrink-0 shadow-lg">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Evaluasi Selesai</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-gold-400 text-navy-900">Skor: ${finalState.score}/100 (${pred.label})</span>
+                            </div>
+                            <h3 class="text-xl sm:text-2xl font-extrabold mt-1.5">Evaluasi Akhir — Master Lingkaran</h3>
+                            <p class="text-xs sm:text-sm text-sky-200 mt-1">Selamat! Kamu telah menuntaskan seluruh rangkaian asesmen SIRKEL.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
+                        <button onclick="openLevel('final', 'final')" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/20 transition">
+                            Tinjau Jawaban
+                        </button>
+                        <button onclick="navigateTo('report')" class="px-6 py-3 rounded-xl bg-gold-400 hover:bg-gold-300 text-navy-900 font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-award"></i> Lihat Rapor Akhir
+                        </button>
+                    </div>
+                `;
+            } else {
+                finalCard.className = "rounded-3xl border-2 border-gold-400 bg-gradient-to-r from-navy-900 via-navy-800 to-sky-900 text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6";
+                finalCard.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-gold-400 text-navy-900 flex items-center justify-center text-2xl shrink-0 animate-pulse">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-gold-400">Terbuka • 10 Soal Pilihan Ganda (100 Poin)</span>
+                            <h3 class="text-xl sm:text-2xl font-extrabold mt-0.5">Evaluasi Akhir — Master Lingkaran</h3>
+                            <p class="text-xs sm:text-sm text-sky-200 mt-1">Uji penguasaan menyeluruhmu dari Level 1 sampai Level 6 untuk mendapatkan Rapor Hasil Akhir.</p>
+                        </div>
+                    </div>
+                    <button onclick="openLevel('final', 'final')" class="w-full md:w-auto px-7 py-4 rounded-2xl bg-gold-400 hover:bg-gold-300 text-navy-900 font-extrabold text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2 shrink-0">
+                        <i class="fa-solid fa-bolt"></i> Mulai Evaluasi Akhir
+                    </button>
+                `;
+            }
+
+            // Render Grafik Perkembangan di Dashboard
+            renderProgressChart('dashboard-chart-container');
+        }
+
+        function renderProgressChart(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const labels = ['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5', 'Level 6', 'Eval Akhir'];
+            const scores = [
+                appState.levels[1].status === 'completed' ? appState.levels[1].score : null,
+                appState.levels[2].status === 'completed' ? appState.levels[2].score : null,
+                appState.levels[3].status === 'completed' ? appState.levels[3].score : null,
+                appState.levels[4].status === 'completed' ? appState.levels[4].score : null,
+                appState.levels[5].status === 'completed' ? appState.levels[5].score : null,
+                appState.levels[6].status === 'completed' ? appState.levels[6].score : null,
+                appState.finalExam.status === 'completed' ? appState.finalExam.score : null,
+            ];
+
+            const width = 680;
+            const height = 220;
+            const padL = 42, padR = 24, padT = 24, padB = 38;
+            const plotW = width - padL - padR;
+            const plotH = height - padT - padB;
+
+            let svg = `<svg viewBox="0 0 ${width} ${height}" class="w-full min-w-[520px] h-auto">`;
+
+            // Garis horizontal skala 0, 25, 50, 75, 100
+            [0, 25, 50, 75, 100].forEach(val => {
+                const y = padT + plotH - (val / 100) * plotH;
+                svg += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="${val === 0 ? '0' : '4 4'}"/>`;
+                svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#64748B" font-size="11" font-family="JetBrains Mono">${val}</text>`;
+            });
+
+            const stepX = plotW / labels.length;
+            const points = [];
+
+            labels.forEach((lbl, idx) => {
+                const centerX = padL + stepX * idx + stepX / 2;
+                const score = scores[idx];
+                const barW = 34;
+
+                if (score !== null) {
+                    const barH = Math.max(4, (score / 100) * plotH);
+                    const barY = padT + plotH - barH;
+                    const isFinal = idx === 6;
+                    const fill = isFinal ? '#FACC15' : '#0284C7';
+                    svg += `<rect x="${centerX - barW / 2}" y="${barY}" width="${barW}" height="${barH}" rx="6" fill="${fill}" opacity="0.88"/>`;
+                    svg += `<text x="${centerX}" y="${barY - 6}" text-anchor="middle" fill="#0F172A" font-weight="bold" font-size="11" font-family="JetBrains Mono">${score}</text>`;
+                    points.push({ x: centerX, y: barY });
+                } else {
+                    svg += `<rect x="${centerX - barW / 2}" y="${padT + plotH - 6}" width="${barW}" height="6" rx="3" fill="#CBD5E1"/>`;
+                    svg += `<text x="${centerX}" y="${padT + plotH - 12}" text-anchor="middle" fill="#94A3B8" font-size="10" font-family="JetBrains Mono">-</text>`;
+                }
+
+                svg += `<text x="${centerX}" y="${height - 12}" text-anchor="middle" fill="#334155" font-weight="600" font-size="11">${lbl}</text>`;
+            });
+
+            // Garis tren penghubung antar titik nilai yang sudah selesai
+            if (points.length > 1) {
+                const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+                svg += `<path d="${d}" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+                points.forEach(p => {
+                    svg += `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#FACC15" stroke="#1E3A8A" stroke-width="2"/>`;
+                });
+            }
+
+            svg += `</svg>`;
+            container.innerHTML = svg;
+        }
+
+        /**
+         * ============================================================================
+         * 6. SISTEM PENGERJAAN SOAL & UMPAN BALIK LANGSUNG
+         * ============================================================================
+         */
+        function openLevel(mode, levelId) {
+            activeSession = { mode, levelId, currentQIndex: 0 };
+
+            if (mode === 'level') {
+                const lvl = appState.levels[levelId];
+                if (lvl.status === 'unlocked') {
+                    lvl.status = 'in_progress';
+                    saveState();
+                }
+            } else {
+                if (appState.finalExam.status === 'unlocked') {
+                    appState.finalExam.status = 'in_progress';
+                    saveState();
+                }
+            }
+
+            navigateTo('quiz');
+            renderQuestion();
+        }
+
+        function getActiveDataObj() {
+            if (activeSession.mode === 'level') {
+                const meta = ASSESSMENT_DATA.levels.find(l => l.id === activeSession.levelId);
+                const state = appState.levels[activeSession.levelId];
+                return {
+                    badge: `LEVEL ${meta.id} DARI 6`,
+                    title: meta.title,
+                    questions: meta.questions,
+                    state,
+                    pointsPerQuestion: 20
+                };
+            } else {
+                return {
+                    badge: 'EVALUASI AKHIR',
+                    title: ASSESSMENT_DATA.finalExam.title,
+                    questions: ASSESSMENT_DATA.finalExam.questions,
+                    state: appState.finalExam,
+                    pointsPerQuestion: 10
+                };
+            }
+        }
+
+        function renderQuestion() {
+            const { badge, title, questions, state } = getActiveDataObj();
+            const qIdx = activeSession.currentQIndex;
+            const q = questions[qIdx];
+            const totalQ = questions.length;
+
+            document.getElementById('quiz-level-badge').textContent = badge;
+            document.getElementById('quiz-level-title').textContent = title;
+            document.getElementById('quiz-progress-text').textContent = `${qIdx + 1} dari ${totalQ}`;
+            document.getElementById('quiz-current-score').textContent = state.score || 0;
+            document.getElementById('quiz-q-num').textContent = qIdx + 1;
+
+            // Render Navigasi Nomor Soal (Pills)
+            const pillsContainer = document.getElementById('quiz-question-pills');
+            pillsContainer.innerHTML = questions.map((item, idx) => {
+                const isCurrent = idx === qIdx;
+                const isChecked = state.checked[item.id];
+                const userAns = state.answers[item.id];
+                let pillClass = 'bg-slate-100 text-slate-600 border-slate-200';
+
+                if (isChecked) {
+                    const isCorrect = userAns === item.correct;
+                    pillClass = isCorrect
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-rose-100 text-rose-800 border-rose-300';
+                } else if (userAns !== undefined) {
+                    pillClass = 'bg-sky-100 text-sky-800 border-sky-300';
+                }
+
+                if (isCurrent) {
+                    pillClass += ' ring-2 ring-navy-900 font-extrabold';
+                }
+
+                return `
+                    <button onclick="jumpToQuestion(${idx})" class="w-9 h-9 rounded-xl border text-xs font-mono font-bold transition flex items-center justify-center ${pillClass}">
+                        ${idx + 1}
+                    </button>
+                `;
+            }).join('');
+
+            // Render Diagram SVG & Pertanyaan
+            document.getElementById('quiz-svg-container').innerHTML = CircleSVG.render(q.svg);
+            document.getElementById('quiz-svg-caption').textContent = q.caption || '';
+            document.getElementById('quiz-question-text').textContent = q.text;
+
+            // Render Empat Pilihan Jawaban
+            const selectedOption = state.answers[q.id];
+            const isAlreadyChecked = Boolean(state.checked[q.id]);
+            const optionLetters = ['A', 'B', 'C', 'D'];
+
+            const optionsContainer = document.getElementById('quiz-options-container');
+            optionsContainer.innerHTML = q.options.map((optText, optIdx) => {
+                const isSelected = selectedOption === optIdx;
+                let btnStyle = 'border-slate-200 bg-white hover:border-sky-400 hover:bg-sky-50/40 text-navy-900';
+                let badgeStyle = 'bg-slate-100 text-navy-900';
+                let statusIcon = '';
+
+                if (isAlreadyChecked) {
+                    if (optIdx === q.correct) {
+                        btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-500/20';
+                        badgeStyle = 'bg-emerald-600 text-white';
+                        statusIcon = '<i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>';
+                    } else if (isSelected && optIdx !== q.correct) {
+                        btnStyle = 'border-rose-500 bg-rose-50 text-rose-950';
+                        badgeStyle = 'bg-rose-600 text-white';
+                        statusIcon = '<i class="fa-solid fa-circle-xmark text-rose-600 text-lg"></i>';
+                    } else {
+                        btnStyle = 'border-slate-200 bg-slate-50 text-slate-400 opacity-75';
+                    }
+                } else if (isSelected) {
+                    btnStyle = 'border-sky-600 bg-sky-50 text-navy-900 ring-2 ring-sky-500/25';
+                    badgeStyle = 'bg-sky-600 text-white';
+                }
+
+                return `
+                    <button type="button" onclick="selectOption(${optIdx})" ${isAlreadyChecked ? 'disabled' : ''}
+                        class="w-full p-3.5 sm:p-4 rounded-2xl border-2 text-left transition flex items-center justify-between gap-3 ${btnStyle} ${isAlreadyChecked ? 'cursor-default' : 'cursor-pointer'}">
+                        <div class="flex items-center gap-3.5">
+                            <span class="w-8 h-8 rounded-xl font-mono font-extrabold text-sm flex items-center justify-center shrink-0 transition ${badgeStyle}">
+                                ${optionLetters[optIdx]}
+                            </span>
+                            <span class="text-sm sm:text-base font-semibold">${optText}</span>
+                        </div>
+                        ${statusIcon}
+                    </button>
+                `;
+            }).join('');
+
+            // Kontrol Tombol Periksa & Umpan Balik
+            const btnCheck = document.getElementById('btn-check-answer');
+            const hintStatus = document.getElementById('quiz-hint-status');
+            const feedbackCard = document.getElementById('quiz-feedback-card');
+
+            if (isAlreadyChecked) {
+                btnCheck.classList.add('hidden');
+                hintStatus.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-lock mr-1"></i> Jawaban telah diperiksa dan dikunci.</span>`;
+                showFeedbackCard(q, selectedOption);
+            } else {
+                btnCheck.classList.remove('hidden');
+                btnCheck.disabled = selectedOption === undefined;
+                hintStatus.innerHTML = selectedOption !== undefined
+                    ? `Kamu memilih opsi <strong>${optionLetters[selectedOption]}</strong>. Klik <strong>Periksa Jawaban</strong> untuk melihat hasil.`
+                    : `Pilih salah satu jawaban, lalu klik <strong>Periksa Jawaban</strong>.`;
+                feedbackCard.classList.add('hidden');
+            }
+
+            // Kontrol Tombol Navigasi Bawah
+            document.getElementById('btn-prev-q').disabled = qIdx === 0;
+            const isLastQ = qIdx === totalQ - 1;
+            document.getElementById('btn-next-q').classList.toggle('hidden', isLastQ);
+            document.getElementById('btn-finish-level').classList.toggle('hidden', !isLastQ);
+            document.getElementById('btn-finish-text').textContent = activeSession.mode === 'level'
+                ? (state.status === 'completed' ? 'Lihat Rekap Level' : 'Selesaikan Level')
+                : (state.status === 'completed' ? 'Lihat Rapor Akhir' : 'Selesaikan Evaluasi');
+        }
+
+        function selectOption(optIdx) {
+            const { questions, state } = getActiveDataObj();
+            const q = questions[activeSession.currentQIndex];
+            if (state.checked[q.id]) return; // Tidak bisa diubah jika sudah diperiksa
+
+            state.answers[q.id] = optIdx;
+            saveState();
+            renderQuestion();
+        }
+
+        function checkCurrentAnswer() {
+            const { questions, state, pointsPerQuestion } = getActiveDataObj();
+            const q = questions[activeSession.currentQIndex];
+            const userAns = state.answers[q.id];
+
+            if (userAns === undefined || state.checked[q.id]) return;
+
+            // Kunci jawaban & hitung skor otomatis (mencegah skor ganda)
+            state.checked[q.id] = true;
+            if (userAns === q.correct) {
+                state.score = (state.score || 0) + pointsPerQuestion;
+            }
+
+            saveState();
+            renderQuestion();
+        }
+
+        function showFeedbackCard(q, userAns) {
+            const { pointsPerQuestion } = getActiveDataObj();
+            const isCorrect = userAns === q.correct;
+            const optionLetters = ['A', 'B', 'C', 'D'];
+
+            const card = document.getElementById('quiz-feedback-card');
+            const iconBox = document.getElementById('feedback-icon-box');
+            const badge = document.getElementById('feedback-badge');
+            const pointsEl = document.getElementById('feedback-points');
+            const titleEl = document.getElementById('feedback-title');
+            const keyEl = document.getElementById('feedback-correct-key');
+            const expEl = document.getElementById('feedback-explanation');
+
+            card.classList.remove('hidden', 'border-emerald-300', 'bg-emerald-50/70', 'border-rose-300', 'bg-rose-50/70');
+
+            if (isCorrect) {
+                card.classList.add('border-emerald-300', 'bg-emerald-50/70');
+                iconBox.className = 'w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shrink-0';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-600 text-white';
+                badge.textContent = 'Benar!';
+                pointsEl.textContent = `+${pointsPerQuestion} Poin`;
+                pointsEl.className = 'text-xs font-mono font-bold text-emerald-700';
+                titleEl.textContent = 'Hebat! Jawabanmu sangat tepat.';
+                titleEl.className = 'font-bold text-base sm:text-lg mt-1.5 text-emerald-950';
+                keyEl.classList.add('hidden');
+            } else {
+                card.classList.add('border-rose-300', 'bg-rose-50/70');
+                iconBox.className = 'w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center text-2xl shrink-0';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-600 text-white';
+                badge.textContent = 'Belum Tepat!';
+                pointsEl.textContent = '0 Poin';
+                pointsEl.className = 'text-xs font-mono font-bold text-rose-700';
+                titleEl.textContent = 'Tetap semangat! Mari pelajari langkah penyelesaiannya di bawah ini.';
+                titleEl.className = 'font-bold text-base sm:text-lg mt-1.5 text-rose-950';
+                keyEl.classList.remove('hidden');
+                keyEl.className = 'text-sm font-bold mt-1.5 text-emerald-800';
+                keyEl.innerHTML = `<i class="fa-solid fa-key mr-1"></i> Kunci Jawaban Benar: <strong>${optionLetters[q.correct]}. ${q.options[q.correct]}</strong>`;
+            }
+
+            expEl.innerHTML = q.explanation.split('\n').map(line => `<p>${line}</p>`).join('');
+        }
+
+        function prevQuestion() {
+            if (activeSession.currentQIndex > 0) {
+                activeSession.currentQIndex--;
+                renderQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            const { questions } = getActiveDataObj();
+            if (activeSession.currentQIndex < questions.length - 1) {
+                activeSession.currentQIndex++;
+                renderQuestion();
+            }
+        }
+
+        function jumpToQuestion(idx) {
+            activeSession.currentQIndex = idx;
+            renderQuestion();
+        }
+
+        /**
+         * ============================================================================
+         * 7. PENYELESAIAN LEVEL, REKAPITULASI & EVALUASI AKHIR
+         * ============================================================================
+         */
+        function confirmFinishLevel() {
+            const { questions, state } = getActiveDataObj();
+            const uncheckedCount = questions.filter(q => !state.checked[q.id]).length;
+
+            if (state.status === 'completed') {
+                if (activeSession.mode === 'level') {
+                    showLevelSummaryModal(activeSession.levelId);
+                } else {
+                    navigateTo('report');
+                }
+                return;
+            }
+
+            if (uncheckedCount > 0) {
+                openModal(`
+                    <div class="p-6 sm:p-7 text-center space-y-4">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mx-auto">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-navy-900">Masih Ada Soal Belum Diperiksa</h3>
+                        <p class="text-sm text-slate-600">
+                            Terdapat <strong>${uncheckedCount} soal</strong> yang belum kamu periksa jawabannya. Pastikan semua soal sudah dijawab dan diperiksa sebelum menyelesaikan ${activeSession.mode === 'level' ? 'level' : 'evaluasi'} ini.
+                        </p>
+                        <button onclick="closeModal()" class="w-full py-3 rounded-xl bg-navy-900 text-white font-bold text-sm">
+                            Kembali Periksa Soal
+                        </button>
+                    </div>
+                `);
+                return;
+            }
+
+            openModal(`
+                <div class="p-6 sm:p-7 text-center space-y-4">
+                    <div class="w-14 h-14 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-2xl mx-auto">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-navy-900">Selesaikan ${activeSession.mode === 'level' ? 'Level ' + activeSession.levelId : 'Evaluasi Akhir'}?</h3>
+                    <p class="text-sm text-slate-600">
+                        Seluruh soal telah kamu kerjakan dan periksa. Klik tombol di bawah untuk menyimpan hasil akhir dan melihat rekapitulasi nilaimu.
+                    </p>
+                    <div class="flex gap-3 pt-2">
+                        <button onclick="closeModal()" class="w-1/2 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50">
+                            Batal
+                        </button>
+                        <button onclick="finalizeCurrentStage()" class="w-1/2 py-3 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-navy-900 font-extrabold text-sm shadow-md">
+                            Ya, Selesaikan!
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function finalizeCurrentStage() {
+            closeModal();
+            if (activeSession.mode === 'level') {
+                const lvlId = activeSession.levelId;
+                const lvlState = appState.levels[lvlId];
+                lvlState.status = 'completed';
+
+                // Buka level berikutnya atau Evaluasi Akhir
+                if (lvlId < 6 && appState.levels[lvlId + 1].status === 'locked') {
+                    appState.levels[lvlId + 1].status = 'unlocked';
+                } else if (lvlId === 6 && appState.finalExam.status === 'locked') {
+                    appState.finalExam.status = 'unlocked';
+                }
+
+                saveState();
+                showToast(`Selamat! Level ${lvlId} telah selesai dengan skor ${lvlState.score}.`, 'success');
+                showLevelSummaryModal(lvlId);
+            } else {
+                appState.finalExam.status = 'completed';
+                appState.completedAt = new Date().toLocaleDateString('id-ID', {
+                    day: 'numeric', month: 'long', year: 'numeric'
+                });
+                saveState();
+                showToast('Selamat! Evaluasi Akhir SIRKEL telah selesai.', 'success');
+                navigateTo('report');
+            }
+        }
+
+        function showLevelSummaryModal(lvlId) {
+            const meta = ASSESSMENT_DATA.levels.find(l => l.id === lvlId);
+            const lvlState = appState.levels[lvlId];
+            const totalQ = meta.questions.length;
+            const correctCount = meta.questions.filter(q => lvlState.answers[q.id] === q.correct).length;
+            const wrongCount = totalQ - correctCount;
+            const score = Math.round((correctCount / totalQ) * 100);
+            const pred = getPredicate(score);
+
+            const nextBtnHTML = lvlId < 6
+                ? `<button onclick="closeModal(); openLevel('level', ${lvlId + 1})" class="w-full sm:w-1/2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-navy-900 font-extrabold text-sm shadow-md flex items-center justify-center gap-2">
+                        <span>Lanjut Level ${lvlId + 1}</span> <i class="fa-solid fa-arrow-right"></i>
+                   </button>`
+                : `<button onclick="closeModal(); openLevel('final', 'final')" class="w-full sm:w-1/2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-navy-900 font-extrabold text-sm shadow-md flex items-center justify-center gap-2">
+                        <span>Evaluasi Akhir</span> <i class="fa-solid fa-trophy"></i>
+                   </button>`;
+
+            openModal(`
+                <div class="overflow-hidden">
+                    <div class="bg-gradient-to-r from-navy-900 to-sky-800 p-6 text-white text-center">
+                        <div class="w-14 h-14 rounded-2xl bg-gold-400 text-navy-900 flex items-center justify-center text-2xl mx-auto mb-2 shadow-lg">
+                            <i class="fa-solid fa-medal"></i>
+                        </div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Rekap Hasil Pengerjaan</span>
+                        <h3 class="text-xl font-extrabold mt-0.5">${meta.title}</h3>
+                    </div>
+
+                    <div class="p-6 space-y-5">
+                        <div class="text-center">
+                            <div class="text-xs font-bold text-slate-500 uppercase">Skor Akhir Level</div>
+                            <div class="text-5xl font-extrabold font-mono text-navy-900 my-1">${score}</div>
+                            <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold border ${pred.color}">
+                                Kategori: ${pred.label} (${score}%)
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 text-center">
+                            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                                <div class="text-xs text-emerald-700 font-bold">Jawaban Benar</div>
+                                <div class="text-2xl font-extrabold font-mono text-emerald-700 mt-0.5">${correctCount}</div>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+                                <div class="text-xs text-rose-700 font-bold">Jawaban Salah</div>
+                                <div class="text-2xl font-extrabold font-mono text-rose-700 mt-0.5">${wrongCount}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                            <button onclick="closeModal(); navigateTo('dashboard')" class="w-full sm:w-1/2 py-3.5 px-4 rounded-xl border border-slate-300 text-navy-900 font-bold text-sm hover:bg-slate-50">
+                                Ke Dashboard
+                            </button>
+                            ${nextBtnHTML}
+                        </div>
+                    </div>
+                </div>
+            `);
+        }
+
+        /**
+         * ============================================================================
+         * 8. RENDER HALAMAN RAPOR / HASIL AKHIR
+         * ============================================================================
+         */
+        function renderReport() {
+            const { name, className, absen } = appState.student;
+            document.getElementById('report-name').textContent = name;
+            document.getElementById('report-class').textContent = className;
+            document.getElementById('report-absen').textContent = absen;
+            document.getElementById('report-date').textContent = `Tanggal: ${appState.completedAt || new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+
+            let totalCorrect = 0;
+            let sumScores = 0;
+            let countStages = 0;
+            const tableRows = [];
+
+            ASSESSMENT_DATA.levels.forEach(lvlMeta => {
+                const lvlState = appState.levels[lvlMeta.id];
+                const correct = lvlMeta.questions.filter(q => lvlState.answers[q.id] === q.correct).length;
+                const score = lvlState.score || 0;
+                const pred = getPredicate(score);
+
+                totalCorrect += correct;
+                sumScores += score;
+                countStages++;
+
+                tableRows.push(`
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-bold text-navy-900">${lvlMeta.title}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${lvlMeta.focus}</td>
+                        <td class="py-3 px-4 text-center font-mono font-bold">${correct} / 5</td>
+                        <td class="py-3 px-4 text-center font-mono font-extrabold text-navy-900">${score}</td>
+                        <td class="py-3 px-4 text-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${pred.color}">${pred.label}</span>
+                        </td>
+                    </tr>
+                `);
+            });
+
+            // Baris Evaluasi Akhir
+            const finalCorrect = ASSESSMENT_DATA.finalExam.questions.filter(q => appState.finalExam.answers[q.id] === q.correct).length;
+            const finalScore = appState.finalExam.score || 0;
+            const finalPred = getPredicate(finalScore);
+
+            totalCorrect += finalCorrect;
+            sumScores += finalScore;
+            countStages++;
+
+            tableRows.push(`
+                <tr class="bg-amber-50/70 font-semibold">
+                    <td class="py-3.5 px-4 font-extrabold text-navy-900">${ASSESSMENT_DATA.finalExam.title}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-700">${ASSESSMENT_DATA.finalExam.focus}</td>
+                    <td class="py-3.5 px-4 text-center font-mono font-bold">${finalCorrect} / 10</td>
+                    <td class="py-3.5 px-4 text-center font-mono font-extrabold text-navy-900">${finalScore}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${finalPred.color}">${finalPred.label}</span>
+                    </td>
+                </tr>
+            `);
+
+            document.getElementById('report-table-body').innerHTML = tableRows.join('');
+
+            const avgOverall = Math.round(sumScores / countStages);
+            const overallPred = getPredicate(avgOverall);
+            const totalWrong = 40 - totalCorrect;
+            const accuracy = Math.round((totalCorrect / 40) * 100);
+
+            document.getElementById('report-avg-score').textContent = avgOverall;
+            document.getElementById('report-overall-predikat').textContent = overallPred.label;
+            document.getElementById('report-final-score').textContent = finalScore;
+            document.getElementById('report-total-correct').textContent = totalCorrect;
+            document.getElementById('report-total-wrong').textContent = totalWrong;
+            document.getElementById('report-accuracy').textContent = `Akurasi ${accuracy}%`;
+
+            // Pesan apresiasi sesuai capaian
+            let appreciationMsg = '';
+            if (avgOverall >= 86) {
+                appreciationMsg = `Luar biasa, ${name}! Kamu menunjukkan penguasaan konsep dan penalaran matematis yang sangat baik pada materi Sudut Pusat dan Sudut Keliling Lingkaran. Pertahankan ketelitian dan semangat eksplorasimu!`;
+            } else if (avgOverall >= 76) {
+                appreciationMsg = `Bagus sekali, ${name}! Pemahamanmu terhadap hubungan sudut pusat dan sudut keliling sudah baik. Tinjau kembali beberapa soal penalaran bertingkat untuk mencapai hasil yang lebih sempurna.`;
+            } else if (avgOverall >= 66) {
+                appreciationMsg = `Cukup baik, ${name}! Kamu telah menyelesaikan seluruh tantangan SIRKEL. Perkuat kembali pemahaman pada sifat-sifat sudut keliling dan segi empat tali busur melalui pembahasan yang tersedia.`;
+            } else {
+                appreciationMsg = `Terima kasih telah berjuang menyelesaikan seluruh level, ${name}! Jangan berkecil hati—pelajari kembali pembahasan langkah demi langkah pada setiap level dan coba ulangi asesmen untuk meningkatkan pemahamanmu.`;
+            }
+            document.getElementById('report-appreciation-text').textContent = appreciationMsg;
+
+            renderProgressChart('report-chart-container');
+        }
+
+        /**
+         * ============================================================================
+         * 9. MODAL DIALOG, KONFIRMASI & PETUNJUK PENGGUNAAN
+         * ============================================================================
+         */
+        function openModal(htmlContent) {
+            const backdrop = document.getElementById('modal-backdrop');
+            const box = document.getElementById('modal-box');
+            box.innerHTML = htmlContent;
+            backdrop.classList.remove('hidden');
+            backdrop.classList.add('flex');
+        }
+
+        function closeModal() {
+            const backdrop = document.getElementById('modal-backdrop');
+            backdrop.classList.add('hidden');
+            backdrop.classList.remove('flex');
+        }
+
+        function openGuideModal() {
+            openModal(`
+                <div class="overflow-hidden">
+                    <div class="bg-navy-900 text-white px-6 py-5 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-book-open text-gold-400 text-xl"></i>
+                            <h3 class="font-extrabold text-lg">Petunjuk Penggunaan SIRKEL</h3>
+                        </div>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="p-6 space-y-4 text-sm text-slate-700 max-h-[75vh] overflow-y-auto">
+                        <div class="flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-extrabold flex items-center justify-center shrink-0">1</span>
+                            <div>
+                                <strong class="text-navy-900">Isi Identitas Peserta Didik</strong>
+                                <p class="text-xs text-slate-600 mt-0.5">Masukkan Nama Lengkap, Kelas, dan Nomor Absen untuk mencatat progres serta rapor hasil belajarmu.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-extrabold flex items-center justify-center shrink-0">2</span>
+                            <div>
+                                <strong class="text-navy-900">Selesaikan 6 Level Secara Bertahap</strong>
+                                <p class="text-xs text-slate-600 mt-0.5">Mulai dari Level 1 hingga Level 6. Setiap level terdiri dari 5 soal pilihan ganda (20 poin per soal). Level berikutnya terbuka otomatis setelah level sebelumnya selesai.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 font-extrabold flex items-center justify-center shrink-0">3</span>
+                            <div>
+                                <strong class="text-navy-900">Periksa Jawaban & Pelajari Pembahasan</strong>
+                                <p class="text-xs text-slate-600 mt-0.5">Pilih jawabanmu, lalu tekan <strong>Periksa Jawaban</strong>. Kamu akan langsung mendapatkan umpan balik dan pembahasan matematis langkah demi langkah.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 font-extrabold flex items-center justify-center shrink-0">4</span>
+                            <div>
+                                <strong class="text-navy-900">Evaluasi Akhir & Cetak Rapor PDF</strong>
+                                <p class="text-xs text-slate-600 mt-0.5">Setelah menuntaskan Level 1–6, kerjakan 10 soal Evaluasi Akhir untuk melihat grafik perkembangan nilai dan mencetak rapor hasil asesmen.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 text-right">
+                        <button onclick="closeModal()" class="px-6 py-2.5 rounded-xl bg-navy-900 text-white font-bold text-sm">
+                            Saya Mengerti
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function openIdentityEditModal() {
+            const { name, className, absen } = appState.student;
+            openModal(`
+                <div class="p-6 space-y-4">
+                    <h3 class="text-lg font-extrabold text-navy-900">Perbarui Identitas Peserta Didik</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap</label>
+                            <input type="text" id="edit-name" value="${name}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
+                                <input type="text" id="edit-class" value="${className}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">No. Absen</label>
+                                <input type="number" id="edit-absen" value="${absen}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex gap-3 pt-2">
+                        <button onclick="closeModal()" class="w-1/2 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm">Batal</button>
+                        <button onclick="saveEditedIdentity()" class="w-1/2 py-2.5 rounded-xl bg-navy-900 text-white font-bold text-sm">Simpan</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function saveEditedIdentity() {
+            const name = document.getElementById('edit-name').value.trim();
+            const className = document.getElementById('edit-class').value.trim();
+            const absen = document.getElementById('edit-absen').value.trim();
+            if (!name || !className || !absen) return;
+
+            appState.student = { name, className, absen };
+            saveState();
+            closeModal();
+            renderDashboard();
+            showToast('Identitas berhasil diperbarui.', 'success');
+        }
+
+        function confirmExitQuiz() {
+            openModal(`
+                <div class="p-6 text-center space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl mx-auto">
+                        <i class="fa-solid fa-door-open"></i>
+                    </div>
+                    <h3 class="text-lg font-extrabold text-navy-900">Kembali ke Dashboard?</h3>
+                    <p class="text-sm text-slate-600">
+                        Jangan khawatir, jawaban yang sudah kamu pilih dan periksa tetap tersimpan otomatis. Kamu dapat melanjutkan level ini kapan saja.
+                    </p>
+                    <div class="flex gap-3 pt-2">
+                        <button onclick="closeModal()" class="w-1/2 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm">Lanjut Mengerjakan</button>
+                        <button onclick="closeModal(); navigateTo('dashboard')" class="w-1/2 py-2.5 rounded-xl bg-navy-900 text-white font-bold text-sm">Ke Dashboard</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function confirmResetAll() {
+            openModal(`
+                <div class="p-6 text-center space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mx-auto">
+                        <i class="fa-solid fa-trash-can-arrow-up"></i>
+                    </div>
+                    <h3 class="text-lg font-extrabold text-navy-900">Ulangi Seluruh Asesmen?</h3>
+                    <p class="text-sm text-slate-600">
+                        Tindakan ini akan menghapus seluruh skor, jawaban, dan progres pengerjaanmu saat ini agar kamu dapat mengulang dari awal atau mengganti peserta didik.
+                    </p>
+                    <div class="flex gap-3 pt-2">
+                        <button onclick="closeModal()" class="w-1/2 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm">Batal</button>
+                        <button onclick="executeResetAll()" class="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">Ya, Reset Semua</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function executeResetAll() {
+            localStorage.removeItem(STORAGE_KEY);
+            appState = JSON.parse(JSON.stringify(defaultState));
+            document.getElementById('identity-form').reset();
+            closeModal();
+            showToast('Seluruh progres telah direset.', 'info');
+            navigateTo('landing');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-navy-900 border-emerald-400 text-white',
+                warning: 'bg-navy-900 border-gold-400 text-white',
+                info: 'bg-navy-900 border-sky-400 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                warning: 'fa-triangle-exclamation text-gold-400',
+                info: 'fa-circle-info text-sky-400'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type]}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // Inisialisasi Aplikasi saat Halaman Dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            navigateTo('landing');
+        });
+    </script>
+</body>
+</html>
